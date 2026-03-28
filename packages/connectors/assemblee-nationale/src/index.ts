@@ -1,0 +1,5 @@
+export { createAnClient, createAnBulkClient } from './client.js'
+export { fetchDeputies } from './endpoints/deputies.js'
+export { fetchScrutins } from './endpoints/scrutins.js'
+export { fetchDossiers } from './endpoints/dossiers.js'
+export type * from './types.js'

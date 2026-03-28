@@ -1,0 +1,29 @@
+{
+  "name": "@agora/workers",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsx watch src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@agora/connector-an": "workspace:*",
+    "@agora/connector-data-gouv": "workspace:*",
+    "@agora/connector-geo": "workspace:*",
+    "@agora/connector-hatvp": "workspace:*",
+    "@agora/connector-legifrance": "workspace:*",
+    "@agora/connector-senat": "workspace:*",
+    "@agora/db": "workspace:*",
+    "node-cron": "^3.0.3"
+  },
+  "devDependencies": {
+    "@agora/config": "workspace:*",
+    "@types/node": "^20.0.0",
+    "@types/node-cron": "^3.0.11",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

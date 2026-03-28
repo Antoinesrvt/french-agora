@@ -1,0 +1,51 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* French flag CSS custom properties — single source of truth for CSS consumers */
+:root {
+  --france-blue: #002395;
+  --france-white: #ffffff;
+  --france-red: #ed2939;
+
+  /* Tricolor gradient for decorative use */
+  --tricolor: linear-gradient(
+    to right,
+    var(--france-blue) 33.33%,
+    var(--france-white) 33.33% 66.66%,
+    var(--france-red) 66.66%
+  );
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Ensure iFrame-embedded pages fill the viewport */
+  html,
+  body,
+  #__next {
+    height: 100%;
+  }
+}
+
+@layer utilities {
+  .tricolor-bar {
+    background: var(--tricolor);
+  }
+
+  /* Thin tricolor accent — used as top border on cards and headers */
+  .tricolor-accent::before {
+    content: '';
+    display: block;
+    height: 3px;
+    background: var(--tricolor);
+  }
+}
