@@ -1,4 +1,4 @@
-import { cn } from '../lib/cn.js'
+import { Chip } from '@heroui/react'
 
 interface DataBadgeProps {
   label: string
@@ -7,19 +7,14 @@ interface DataBadgeProps {
 }
 
 /**
- * Small pill badge showing a label+value pair.
- * Used in EmbedShell headers and module cards for metadata.
+ * Small metadata pill — label + value pair.
+ * Wraps HeroUI Chip so it inherits the theme automatically.
  */
 export function DataBadge({ label, value, className }: DataBadgeProps) {
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 rounded-full border border-divider bg-surface px-2 py-0.5 text-xs',
-        className,
-      )}
-    >
+    <Chip size="sm" variant="bordered" className={className}>
       <span className="text-default-400">{label}</span>
-      <span className="font-medium text-default-700">{value}</span>
-    </span>
+      <span className="ml-1 font-medium text-default-700">{value}</span>
+    </Chip>
   )
 }

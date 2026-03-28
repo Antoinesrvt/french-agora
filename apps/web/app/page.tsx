@@ -1,6 +1,6 @@
 import { Nav } from '@/components/Nav'
-import { Card, CardBody } from '@heroui/react'
-import Link from 'next/link'
+import { TricolorBar } from '@agora/ui'
+import { Card, CardBody, Chip, Link } from '@heroui/react'
 
 const MODULES = [
   {
@@ -67,13 +67,9 @@ export default function HomePage() {
       <Nav />
       <main className="mx-auto max-w-7xl px-4 py-12">
         {/* Hero */}
-        <div className="mb-12 text-center">
-          <div className="mb-4 inline-flex h-1 w-24 overflow-hidden rounded-full">
-            <div className="flex-1 bg-france-blue" />
-            <div className="flex-1 bg-france-white border border-divider" />
-            <div className="flex-1 bg-france-red" />
-          </div>
-          <h1 className="mb-3 text-4xl font-bold tracking-tight text-foreground">Agora</h1>
+        <div className="mb-12 flex flex-col items-center gap-3 text-center">
+          <TricolorBar orientation="horizontal" />
+          <h1 className="text-4xl font-bold tracking-tight text-foreground">Agora</h1>
           <p className="mx-auto max-w-xl text-lg text-default-500">
             Le tableau de bord civique open source pour comprendre ce qui se passe vraiment
             en France. Données publiques, visualisations claires, accès libre.
@@ -83,30 +79,36 @@ export default function HomePage() {
         {/* Module grid */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {MODULES.map((module) => (
-            <Link key={module.href} href={module.href} className="group">
-              <Card
-                className="h-full border border-divider bg-surface transition-shadow group-hover:shadow-md"
-                isPressable
-              >
-                <CardBody className="gap-2 p-5">
-                  <div className="flex items-start justify-between">
-                    <span className="text-2xl">{module.icon}</span>
-                    <span className="rounded-full border border-divider px-2 py-0.5 text-xs text-default-400">
-                      {module.source}
-                    </span>
-                  </div>
-                  <h2 className="font-semibold text-foreground">{module.title}</h2>
-                  <p className="text-sm text-default-500">{module.description}</p>
-                </CardBody>
-              </Card>
-            </Link>
+            <Card
+              key={module.href}
+              as={Link}
+              href={module.href}
+              isPressable
+              className="border border-divider"
+            >
+              <CardBody className="gap-3 p-5">
+                <div className="flex items-start justify-between">
+                  <span className="text-2xl">{module.icon}</span>
+                  <Chip size="sm" variant="flat" color="default">
+                    {module.source}
+                  </Chip>
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground">{module.title}</p>
+                  <p className="mt-1 text-sm text-default-500">{module.description}</p>
+                </div>
+              </CardBody>
+            </Card>
           ))}
         </div>
 
         {/* iFrame note */}
         <p className="mt-8 text-center text-xs text-default-400">
           Chaque module est embeddable via iFrame — ajoutez{' '}
-          <code className="rounded bg-default-100 px-1">?embed=true</code> à n'importe quelle URL.
+          <code className="rounded-small bg-default-100 px-1 py-0.5 text-default-600">
+            ?embed=true
+          </code>{' '}
+          à n&apos;importe quelle URL.
         </p>
       </main>
     </>

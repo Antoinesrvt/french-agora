@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { cn } from '../lib/cn.js'
 import { DataBadge } from './DataBadge.js'
+import { TricolorBar } from './TricolorBar.js'
 
 interface EmbedShellProps {
   children: ReactNode
@@ -10,14 +11,14 @@ interface EmbedShellProps {
   source?: string
   lastUpdated?: Date | string
   className?: string
-  /** When true, removes padding and border — for use inside iframes */
+  /** Strip padding and header — for use inside iFrames (?embed=true) */
   naked?: boolean
 }
 
 /**
- * Wraps any module page for iFrame embedding.
- * Adds a thin header with title + source attribution, and a last-updated badge.
- * Activated via ?embed=true query param.
+ * Wraps any module page for standalone iFrame embedding.
+ * Header uses HeroUI tokens for all colors except the tricolor bar,
+ * which references CSS custom properties (--france-*) set in globals.css.
  */
 export function EmbedShell({
   children,
@@ -32,21 +33,11 @@ export function EmbedShell({
   }
 
   return (
-    <div
-      className={cn(
-        'flex h-full min-h-screen w-full flex-col bg-background font-sans',
-        className,
-      )}
-    >
+    <div className={cn('flex h-full min-h-screen w-full flex-col bg-background font-sans', className)}>
       {(title ?? source ?? lastUpdated) && (
         <header className="flex items-center justify-between border-b border-divider px-4 py-2">
           <div className="flex items-center gap-2">
-            {/* Tricolor bar */}
-            <div className="flex h-4 w-1.5 overflow-hidden rounded-full">
-              <div className="flex-1 bg-[#002395]" />
-              <div className="flex-1 bg-white" />
-              <div className="flex-1 bg-[#ED2939]" />
-            </div>
+            <TricolorBar orientation="vertical" />
             {title && <span className="text-sm font-semibold text-foreground">{title}</span>}
           </div>
           <div className="flex items-center gap-2">

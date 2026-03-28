@@ -1,12 +1,7 @@
 'use client'
 
-import {
-  Navbar,
-  NavbarBrand,
-  NavbarContent,
-  NavbarItem,
-  Link,
-} from '@heroui/react'
+import { Navbar, NavbarBrand, NavbarContent, NavbarItem, Link } from '@heroui/react'
+import { TricolorBar } from '@agora/ui'
 import { usePathname } from 'next/navigation'
 
 const NAV_ITEMS = [
@@ -23,19 +18,10 @@ export function Nav() {
   const pathname = usePathname()
 
   return (
-    <Navbar
-      maxWidth="full"
-      className="border-b border-divider bg-surface"
-      isBordered
-    >
+    <Navbar maxWidth="full" isBordered>
       <NavbarBrand>
         <div className="flex items-center gap-2">
-          {/* Tricolor vertical bar */}
-          <div className="flex h-6 w-2 overflow-hidden rounded-sm">
-            <div className="flex-1 bg-france-blue" />
-            <div className="flex-1 bg-france-white border-y border-divider" />
-            <div className="flex-1 bg-france-red" />
-          </div>
+          <TricolorBar orientation="vertical" />
           <Link href="/" className="text-lg font-bold text-foreground">
             Agora
           </Link>
@@ -47,11 +33,7 @@ export function Nav() {
           <NavbarItem key={item.href} isActive={pathname.startsWith(item.href)}>
             <Link
               href={item.href}
-              className={
-                pathname.startsWith(item.href)
-                  ? 'text-primary font-medium'
-                  : 'text-default-600 hover:text-foreground'
-              }
+              color={pathname.startsWith(item.href) ? 'primary' : 'foreground'}
               size="sm"
             >
               {item.label}
@@ -66,7 +48,8 @@ export function Nav() {
             href="https://github.com/agora-france/agora"
             isExternal
             showAnchorIcon
-            className="text-sm text-default-500"
+            color="foreground"
+            size="sm"
           >
             GitHub
           </Link>

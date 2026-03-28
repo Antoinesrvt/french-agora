@@ -1,6 +1,7 @@
-import { cn } from '../lib/cn.js'
+'use client'
+
+import { Chip } from '@heroui/react'
 import type { VotePosition } from '../theme/colors.js'
-import { PALETTE } from '../theme/colors.js'
 
 interface VoteBadgeProps {
   position: VotePosition
@@ -16,19 +17,26 @@ const LABELS: Record<VotePosition, string> = {
 }
 
 /**
- * Colored pill indicating a deputy's vote position.
+ * Maps a vote position to the HeroUI semantic color token.
+ * All colors come from the HeroUI theme — never hardcoded.
  */
+const CHIP_COLOR: Record<VotePosition, 'success' | 'danger' | 'warning' | 'default'> = {
+  for: 'success',
+  against: 'danger',
+  abstention: 'warning',
+  missing: 'default',
+  excused: 'default',
+}
+
 export function VoteBadge({ position, className }: VoteBadgeProps) {
   return (
-    <span
-      className={cn('inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium', className)}
-      style={{
-        backgroundColor: `${PALETTE.vote[position]}20`,
-        color: PALETTE.vote[position],
-        border: `1px solid ${PALETTE.vote[position]}40`,
-      }}
+    <Chip
+      size="sm"
+      variant="flat"
+      color={CHIP_COLOR[position]}
+      className={className}
     >
       {LABELS[position]}
-    </span>
+    </Chip>
   )
 }
