@@ -1,4 +1,5 @@
-import { Chip, Card, CardBody } from '@/components/heroui'
+import { Card, CardBody } from '@/components/heroui'
+import { FilterSelect } from '@/components/ui/FilterSelect'
 import { EmbedShell } from '@agora/ui'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { PageContent } from '@/components/ui/PageContent'
@@ -54,54 +55,22 @@ export default async function InfrastructurePage({ searchParams }: PageProps) {
           <StatCard label="Budget total" value={stats.totalBudget} />
         </div>
 
-        {/* Type filter */}
-        <div className="flex flex-wrap gap-2">
-          <Chip
-            as="a"
-            href={statut ? `?statut=${statut}` : '?'}
-            variant={!type ? 'solid' : 'flat'}
-            color={!type ? 'primary' : 'default'}
-            className="cursor-pointer"
-          >
-            Tous les types
-          </Chip>
-          {Object.entries(TYPE_LABELS).map(([val, label]) => (
-            <Chip
-              key={val}
-              as="a"
-              href={`?type=${val}${statut ? `&statut=${statut}` : ''}`}
-              variant={type === val ? 'solid' : 'flat'}
-              color={type === val ? 'primary' : 'default'}
-              className="cursor-pointer"
-            >
-              {label}
-            </Chip>
-          ))}
-        </div>
-
-        {/* Status filter */}
-        <div className="flex flex-wrap gap-2">
-          <Chip
-            as="a"
-            href={type ? `?type=${type}` : '?'}
-            variant={!statut ? 'solid' : 'flat'}
-            color={!statut ? 'primary' : 'default'}
-            className="cursor-pointer"
-          >
-            Tous les statuts
-          </Chip>
-          {Object.entries(STATUS_LABELS).map(([val, label]) => (
-            <Chip
-              key={val}
-              as="a"
-              href={`?statut=${val}${type ? `&type=${type}` : ''}`}
-              variant={statut === val ? 'solid' : 'flat'}
-              color={statut === val ? 'primary' : 'default'}
-              className="cursor-pointer"
-            >
-              {label}
-            </Chip>
-          ))}
+        {/* Filters */}
+        <div className="flex flex-wrap gap-3">
+          <FilterSelect
+            param="type"
+            allLabel="Tous les types"
+            currentValue={type}
+            options={Object.entries(TYPE_LABELS).map(([val, label]) => ({ value: val, label }))}
+            className="w-48"
+          />
+          <FilterSelect
+            param="statut"
+            allLabel="Tous les statuts"
+            currentValue={statut}
+            options={Object.entries(STATUS_LABELS).map(([val, label]) => ({ value: val, label }))}
+            className="w-44"
+          />
         </div>
 
         {/* Map */}

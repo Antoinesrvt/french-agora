@@ -76,8 +76,15 @@ export default async function HemicyclePage({ searchParams }: PageProps) {
           />
         ) : (
           <div className="flex flex-col gap-6">
-            <div className="max-w-xl">
-              <ScrutinSelect scrutins={allScrutins} selectedId={scrutinId} />
+            <div className="flex flex-col gap-3">
+              <div className="max-w-xl">
+                <ScrutinSelect scrutins={allScrutins} selectedId={scrutinId} />
+              </div>
+              {scrutin && (
+                <p className="max-w-2xl text-sm font-medium text-foreground leading-snug">
+                  {scrutin.title}
+                </p>
+              )}
             </div>
 
             {scrutin && (

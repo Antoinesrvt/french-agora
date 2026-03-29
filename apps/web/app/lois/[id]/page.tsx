@@ -25,6 +25,7 @@ export default async function LawDetailPage({ params, searchParams }: PageProps)
         description={law.shortTitle ?? undefined}
         source="AN + Sénat + Legifrance"
         lastUpdated={law.updatedAt ? new Date(law.updatedAt).toLocaleDateString('fr-FR') : undefined}
+        back={{ href: '/lois', label: 'Tracker législatif' }}
       />
       <PageContent>
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

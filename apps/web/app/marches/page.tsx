@@ -1,4 +1,5 @@
-import { Chip, Card, CardBody } from '@/components/heroui'
+import { Card, CardBody } from '@/components/heroui'
+import { FilterSelect } from '@/components/ui/FilterSelect'
 import { MarchesTable } from './MarchesTable'
 import { EmbedShell } from '@agora/ui'
 import { PageHeader } from '@/components/ui/PageHeader'
@@ -65,29 +66,13 @@ export default async function MarchesPage({ searchParams }: PageProps) {
         </div>
 
         {/* Region filter */}
-        <div className="flex flex-wrap gap-2">
-          <Chip
-            as="a"
-            href="?"
-            variant={!region ? 'solid' : 'flat'}
-            color={!region ? 'primary' : 'default'}
-            className="cursor-pointer"
-          >
-            Toutes les régions
-          </Chip>
-          {Object.entries(REGIONS).map(([code, label]) => (
-            <Chip
-              key={code}
-              as="a"
-              href={`?region=${code}`}
-              variant={region === code ? 'solid' : 'flat'}
-              color={region === code ? 'primary' : 'default'}
-              className="cursor-pointer"
-            >
-              {label}
-            </Chip>
-          ))}
-        </div>
+        <FilterSelect
+          param="region"
+          allLabel="Toutes les régions"
+          currentValue={region}
+          options={Object.entries(REGIONS).map(([code, label]) => ({ value: code, label }))}
+          className="w-56"
+        />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           {/* Top suppliers bar */}

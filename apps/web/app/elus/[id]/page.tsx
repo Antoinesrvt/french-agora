@@ -37,6 +37,7 @@ export default async function EluDetailPage({ params, searchParams }: PageProps)
         lastUpdated={
           deputy.updatedAt ? new Date(deputy.updatedAt).toLocaleDateString('fr-FR') : undefined
         }
+        back={{ href: '/elus', label: 'Transparence des élus' }}
       />
 
       <PageContent>
