@@ -1,10 +1,10 @@
 import type { KyInstance } from 'ky'
-import type { BudgetRow } from '../types.js'
+import type { BudgetRow } from '../types'
 
-/** Dataset IDs for budget data on data.gouv.fr */
+/** Dataset slugs/IDs for budget data on data.gouv.fr (PLF = project de loi de finances) */
 const BUDGET_DATASETS: Record<string, string> = {
-  plf: '5369992aa3a729239d205277',
-  execution: '536999baa3a729239d20527e',
+  plf: 'plf-2025-depenses-2025-selon-destination',
+  execution: 'plf-2025-depenses-2025-selon-destination', // fallback to same until execution dataset is identified
 }
 
 export async function getBudgetResourceUrl(
@@ -18,9 +18,13 @@ export async function getBudgetResourceUrl(
     .json<{ resources: Array<{ url: string; title: string; format: string }> }>()
 
   const targetYear = year ?? new Date().getFullYear()
-  const resource = dataset.resources.find(
-    (r) => r.title.includes(String(targetYear)) && r.format.toLowerCase() === 'json',
-  ) ?? dataset.resources[0]
+  // Prefer: JSON resource matching the year → any JSON resource → first resource
+  const resource =
+    dataset.resources.find(
+      (r) => r.title.includes(String(targetYear)) && r.format.toLowerCase() === 'json',
+    ) ??
+    dataset.resources.find((r) => r.format.toLowerCase() === 'json') ??
+    dataset.resources[0]
 
   if (!resource) throw new Error(`No budget resource found for year ${targetYear}`)
   return resource.url

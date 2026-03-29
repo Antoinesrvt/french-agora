@@ -1,72 +1,140 @@
+import AdmZip from 'adm-zip'
 import type { KyInstance } from 'ky'
-import type { AnDeputy, NormalizedDeputy } from '../types.js'
+import type { AnDeputy, NormalizedDeputy } from '../types'
 
-interface DeputiesResponse {
-  export: {
-    acteurs: {
-      acteur: AnDeputy[]
-    }
+const DEPUTIES_ZIP_PATH =
+  'static/openData/repository/17/amo/deputes_actifs_mandats_actifs_organes/AMO10_deputes_actifs_mandats_actifs_organes.json.zip'
+
+/** Extracts a string value that may be a plain string or an XML-to-JSON converted `{"#text":"..."}` object */
+function getText(val: unknown): string {
+  if (typeof val === 'string') return val
+  if (typeof val === 'object' && val !== null && '#text' in val) {
+    return String((val as Record<string, unknown>)['#text'] ?? '')
   }
+  return ''
 }
 
 /**
- * Fetches all current deputies for a given legislature.
- * Uses the bulk JSON export — more reliable than paginated API.
+ * Fetches all active deputies by downloading the AN bulk ZIP export.
+ * The ZIP contains one JSON file per deputy in json/acteur/.
  */
-export async function fetchDeputies(
-  client: KyInstance,
-  legislature = '17',
-): Promise<NormalizedDeputy[]> {
-  const data = await client
-    .get(`opendata/deputes-en-exercice/json/export.json`)
-    .json<DeputiesResponse>()
+export async function fetchDeputies(client: KyInstance): Promise<NormalizedDeputy[]> {
+  const buffer = await client.get(DEPUTIES_ZIP_PATH).arrayBuffer()
+  const zip = new AdmZip(Buffer.from(buffer))
 
-  const acteurs = data.export.acteurs.acteur
-  return acteurs.map((acteur) => normalizeDeputy(acteur, legislature))
+  const deputies: NormalizedDeputy[] = []
+  for (const entry of zip.getEntries()) {
+    if (!entry.entryName.startsWith('json/acteur/') || !entry.entryName.endsWith('.json')) continue
+    try {
+      const content = entry.getData().toString('utf8')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const raw = JSON.parse(content) as { acteur: any }
+      if (!raw.acteur) continue
+      const normalized = normalizeDeputy(raw.acteur as AnDeputy)
+      if (normalized) deputies.push(normalized)
+    } catch {
+      // skip malformed entries
+    }
+  }
+
+  return deputies
 }
 
-function normalizeDeputy(raw: AnDeputy, legislature: string): NormalizedDeputy {
-  const activeMandat = findActiveMandat(raw, legislature)
-  const groupRef = extractGroupRef(activeMandat)
-  const constituencyCode = extractConstituencyCode(activeMandat)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeDeputy(raw: any): NormalizedDeputy | null {
+  const id = getText(raw.uid)
+  if (!id) return null
+
+  const ident = raw.etatCivil?.ident ?? {}
+  const firstName = getText(ident.prenom) || ''
+  const lastName = getText(ident.nom) || ''
+  const birthDate = raw.etatCivil?.infoNaissance?.dateNais
+    ? getText(raw.etatCivil.infoNaissance.dateNais)
+    : null
+
+  const mandats = raw.mandats?.mandat
+  const mandatList = mandats ? (Array.isArray(mandats) ? mandats : [mandats]) : []
+
+  // ASSEMBLEE mandat → constituency code; GP mandat → parliamentary group
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const activeAssembleeMandat = mandatList.find((m: any) =>
+    getText(m.typeOrgane) === 'ASSEMBLEE' && getText(m.legislature) === '17' && !m.dateFin,
+  ) ?? null
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const activeGpMandat = mandatList.find((m: any) =>
+    getText(m.typeOrgane) === 'GP' && getText(m.legislature) === '17' && !m.dateFin,
+  ) ?? null
+
+  const groupId = extractOrganeRef(activeGpMandat)
+  const constituencyCode = extractConstituencyCode(activeAssembleeMandat)
 
   return {
-    id: raw.uid,
-    firstName: raw.etatCivil.ident.prenom,
-    lastName: raw.etatCivil.ident.nom,
-    birthDate: raw.etatCivil.infoNaissance.dateNais ?? null,
-    groupId: groupRef,
+    id,
+    firstName,
+    lastName,
+    birthDate,
+    groupId,
     constituencyCode,
-    legislature,
-    rawData: raw,
+    legislature: '17',
+    rawData: raw as AnDeputy,
   }
 }
 
-function findActiveMandat(deputy: AnDeputy, legislature: string) {
-  const mandats = deputy.mandats?.mandat
-  if (!mandats) return null
-  const list = Array.isArray(mandats) ? mandats : [mandats]
-  return (
-    list.find(
-      (m) =>
-        m.typeOrgane === 'ASSEMBLEE' &&
-        m.legislature === legislature &&
-        !m.dateFin,
-    ) ?? null
-  )
-}
-
-function extractGroupRef(mandat: AnDeputy['mandats'] extends { mandat: infer M } ? M : never) {
-  if (!mandat || typeof mandat !== 'object' || !('organes' in mandat)) return null
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractOrganeRef(mandat: any): string | null {
+  if (!mandat) return null
   const refs = mandat.organes?.organeRef
   if (!refs) return null
-  const list = Array.isArray(refs) ? refs : [refs]
+  const list: string[] = Array.isArray(refs)
+    ? refs.map((r: unknown) => getText(r))
+    : [getText(refs)]
   return list.find((r) => r.startsWith('PO')) ?? null
 }
 
-function extractConstituencyCode(mandat: ReturnType<typeof findActiveMandat>) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function extractConstituencyCode(mandat: any): string | null {
   if (!mandat) return null
   const lieu = mandat.election?.lieu
-  if (!lieu?.numDpt || !lieu.numCirco) return null
-  return `${lieu.numDpt}-${lieu.numCirco}`
+  if (!lieu) return null
+  const numDpt = getText(lieu.numDpt)
+  const numCirco = getText(lieu.numCirco)
+  if (!numDpt || !numCirco) return null
+  return `${numDpt}-${numCirco}`
+}
+
+export interface NormalizedGroup {
+  id: string
+  name: string
+  shortName: string
+  color: string | null
+}
+
+/**
+ * Extracts parliamentary groups (codeType=GP) from the same deputies bulk ZIP.
+ * Must be synced before deputies to satisfy the FK constraint.
+ */
+export async function fetchGroups(client: KyInstance): Promise<NormalizedGroup[]> {
+  const buffer = await client.get(DEPUTIES_ZIP_PATH).arrayBuffer()
+  const zip = new AdmZip(Buffer.from(buffer))
+
+  const groups: NormalizedGroup[] = []
+  for (const entry of zip.getEntries()) {
+    if (!entry.entryName.startsWith('json/organe/') || !entry.entryName.endsWith('.json')) continue
+    try {
+      const content = entry.getData().toString('utf8')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const raw = JSON.parse(content) as { organe: any }
+      const o = raw.organe
+      if (!o || o.codeType !== 'GP') continue
+      const id = getText(o.uid)
+      const name = getText(o.libelle)
+      const shortName = getText(o.libelleAbrev) || getText(o.libelleAbrege) || name.slice(0, 10)
+      if (!id || !name) continue
+      groups.push({ id, name, shortName, color: o.couleurAssociee ?? null })
+    } catch {
+      // skip malformed entries
+    }
+  }
+
+  return groups
 }

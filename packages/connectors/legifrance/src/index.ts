@@ -1,3 +1,3 @@
-export { createLegifranceClient } from './client.js'
-export { searchLaws, fetchJoPublications } from './endpoints/search.js'
-export type * from './types.js'
+export { createLegifranceClient } from './client'
+export { searchLaws, fetchJoPublications } from './endpoints/search'
+export type * from './types'

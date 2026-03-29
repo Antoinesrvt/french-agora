@@ -1,5 +1,5 @@
 import type { KyInstance } from 'ky'
-import type { SenatDossier } from '../types.js'
+import type { SenatDossier } from '../types'
 
 interface SenatDossiersResponse {
   records: Array<{ fields: SenatDossier }>

@@ -1,4 +1,12 @@
-import { EmbedShell } from '@agora/ui'
+import { notFound } from 'next/navigation'
+import { Avatar, Card, CardBody, Chip, Divider } from '@/components/heroui'
+import { EmbedShell, VoteBadge } from '@agora/ui'
+import { PageHeader } from '@/components/ui/PageHeader'
+import { PageContent } from '@/components/ui/PageContent'
+import { StatCard } from '@/components/ui/StatCard'
+import { getDeputyById, getDeputyPresenceRate } from '@/lib/queries/deputies'
+import { getDeputyVoteHistory } from '@/lib/queries/votes'
+import { getDeclarationByDeputyId } from '@/lib/queries/hatvp'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -7,19 +15,161 @@ interface PageProps {
 
 export default async function EluDetailPage({ params, searchParams }: PageProps) {
   const { id } = await params
-  const { embed } = await searchParams
-  const isEmbed = embed === 'true'
+  await searchParams
+
+  const [deputy, presenceRate, voteHistory, declaration] = await Promise.all([
+    getDeputyById(id),
+    getDeputyPresenceRate(id),
+    getDeputyVoteHistory(id, 20),
+    getDeclarationByDeputyId(id),
+  ])
+
+  if (!deputy) notFound()
+
+  const fullName = `${deputy.firstName} ${deputy.lastName}`
 
   return (
-    <EmbedShell title="Fiche élu" source="HATVP + data.assemblee-nationale.fr" naked={isEmbed}>
-      <div className="flex flex-1 flex-col gap-6 p-6">
-        <h1 className="text-2xl font-bold text-foreground">Fiche élu — {id}</h1>
-        <div className="flex flex-1 items-center justify-center rounded-xl border border-divider bg-surface p-8 text-center text-default-400">
-          <div>
-            <p className="font-medium">Biographie · Votes · Patrimoine · Présence</p>
+    <EmbedShell title={fullName} source="HATVP + data.assemblee-nationale.fr">
+      <PageHeader
+        title={fullName}
+        description={deputy.groupName ?? undefined}
+        source="HATVP + data.assemblee-nationale.fr"
+        lastUpdated={
+          deputy.updatedAt ? new Date(deputy.updatedAt).toLocaleDateString('fr-FR') : undefined
+        }
+      />
+
+      <PageContent>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          {/* Profile card */}
+          <Card shadow="none" className="border border-divider">
+            <CardBody className="items-center gap-4 p-6 text-center">
+              <Avatar
+                src={deputy.photoUrl ?? undefined}
+                name={`${deputy.firstName[0]}${deputy.lastName[0]}`}
+                className="h-24 w-24 text-2xl"
+              />
+              <div>
+                <p className="text-lg font-bold text-foreground">{fullName}</p>
+                {deputy.groupName && (
+                  <Chip
+                    size="sm"
+                    variant="flat"
+                    className="mt-1"
+                    style={{
+                      backgroundColor: deputy.groupColor ? `${deputy.groupColor}22` : undefined,
+                      color: deputy.groupColor ?? undefined,
+                    }}
+                  >
+                    {deputy.groupShortName ?? deputy.groupName}
+                  </Chip>
+                )}
+              </div>
+              <Divider />
+              <div className="flex w-full flex-col gap-2 text-sm">
+                {deputy.constituencyCode && (
+                  <div className="flex justify-between">
+                    <span className="text-default-500">Circonscription</span>
+                    <span className="font-medium">{deputy.constituencyCode}</span>
+                  </div>
+                )}
+                {deputy.birthDate && (
+                  <div className="flex justify-between">
+                    <span className="text-default-500">Né(e) le</span>
+                    <span className="font-medium">
+                      {new Date(deputy.birthDate).toLocaleDateString('fr-FR')}
+                    </span>
+                  </div>
+                )}
+                {deputy.legislature && (
+                  <div className="flex justify-between">
+                    <span className="text-default-500">Législature</span>
+                    <span className="font-medium">{deputy.legislature}e</span>
+                  </div>
+                )}
+              </div>
+            </CardBody>
+          </Card>
+
+          {/* Stats + votes */}
+          <div className="flex flex-col gap-4 lg:col-span-2">
+            {/* Stats */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <StatCard
+                label="Taux de présence"
+                value={presenceRate !== null ? `${presenceRate} %` : '—'}
+                color={
+                  presenceRate !== null
+                    ? presenceRate >= 70
+                      ? 'success'
+                      : presenceRate >= 40
+                        ? 'warning'
+                        : 'danger'
+                    : undefined
+                }
+              />
+              <StatCard label="Votes récents" value={String(voteHistory.length)} />
+              {declaration?.declaredAt && (
+                <StatCard
+                  label="Déclaration HATVP"
+                  value={new Date(declaration.declaredAt).getFullYear().toString()}
+                />
+              )}
+            </div>
+
+            {/* Vote history */}
+            <Card shadow="none" className="border border-divider">
+              <CardBody className="gap-3 p-6">
+                <p className="text-xs font-medium uppercase tracking-widest text-default-400">
+                  Historique de votes récents
+                </p>
+                {voteHistory.length > 0 ? (
+                  <div className="flex flex-col gap-2">
+                    {voteHistory.map((v) => (
+                      <div
+                        key={v.scrutinId}
+                        className="flex items-center justify-between gap-2 text-sm"
+                      >
+                        <span className="line-clamp-2 flex-1 text-default-700">{v.title}</span>
+                        <VoteBadge position={v.position as 'for' | 'against' | 'abstention' | 'missing'} />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-sm text-default-400">Aucun vote enregistré</p>
+                )}
+              </CardBody>
+            </Card>
+
+            {/* HATVP interests */}
+            {declaration?.interests && declaration.interests.length > 0 && (
+              <Card shadow="none" className="border border-divider">
+                <CardBody className="gap-3 p-6">
+                  <p className="text-xs font-medium uppercase tracking-widest text-default-400">
+                    Intérêts déclarés (HATVP
+                    {declaration.declaredAt
+                      ? ` — ${new Date(declaration.declaredAt).getFullYear()}`
+                      : ''}
+                    )
+                  </p>
+                  <div className="flex flex-col gap-2">
+                    {(declaration.interests as unknown as Array<{ category: string; description: string }>).map(
+                      (interest, i) => (
+                        <div key={i} className="rounded-lg border border-divider p-3">
+                          <Chip size="sm" variant="flat" color="warning" className="mb-1">
+                            {interest.category}
+                          </Chip>
+                          <p className="text-xs text-default-600">{interest.description}</p>
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </CardBody>
+              </Card>
+            )}
           </div>
         </div>
-      </div>
+      </PageContent>
     </EmbedShell>
   )
 }

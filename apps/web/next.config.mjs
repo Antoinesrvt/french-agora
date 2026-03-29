@@ -1,6 +1,5 @@
-import type { NextConfig } from 'next'
-
-const config: NextConfig = {
+/** @type {import('next').NextConfig} */
+const config = {
   output: 'standalone',
   transpilePackages: ['@agora/ui', '@agora/db'],
   experimental: {
@@ -9,11 +8,10 @@ const config: NextConfig = {
   async headers() {
     return [
       {
-        // Allow all routes to be embedded as iframes from any origin
         source: '/:path*',
         headers: [
           { key: 'X-Frame-Options', value: 'ALLOWALL' },
-          { key: 'Content-Security-Policy', value: "frame-ancestors *" },
+          { key: 'Content-Security-Policy', value: 'frame-ancestors *' },
         ],
       },
     ]

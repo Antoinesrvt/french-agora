@@ -9,8 +9,8 @@ import {
   unique,
   varchar,
 } from 'drizzle-orm/pg-core'
-import { deputies } from './deputies.js'
-import { laws } from './laws.js'
+import { deputies } from './deputies'
+import { laws } from './laws'
 
 export const scrutins = pgTable('scrutins', {
   id: varchar('id', { length: 50 }).primaryKey(),

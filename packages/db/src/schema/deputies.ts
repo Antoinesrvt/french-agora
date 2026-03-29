@@ -1,5 +1,5 @@
 import { boolean, date, jsonb, pgTable, timestamp, varchar } from 'drizzle-orm/pg-core'
-import { parliamentaryGroups } from './groups.js'
+import { parliamentaryGroups } from './groups'
 
 export const deputies = pgTable('deputies', {
   id: varchar('id', { length: 50 }).primaryKey(),

@@ -44,7 +44,9 @@ export interface NormalizedHatvpDeclaration {
   interests: NormalizedInterest[]
   declarationType: string | null
   declaredAt: string | null
-  rawData: HatvpRawDeclaration
+  /** AN deputy ID (e.g. "PA841729") — linked from id_origine in HATVP CSV */
+  deputyId: string | null
+  rawData: Record<string, unknown>
 }
 
 export interface NormalizedInterest {

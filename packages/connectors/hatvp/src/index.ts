@@ -1,3 +1,2 @@
-export { createHatvpClient } from './client.js'
-export { fetchAllDeclarations } from './endpoints/declarations.js'
-export type * from './types.js'
+export { fetchAllDeclarations } from './endpoints/declarations'
+export type * from './types'

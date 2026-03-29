@@ -1,7 +1,7 @@
 import { createAnBulkClient, fetchScrutins } from '@agora/connector-an'
 import { db, scrutins, deputyVotes } from '@agora/db'
 import { sql } from 'drizzle-orm'
-import { logger } from '../logger.js'
+import { logger } from '../logger'
 
 const JOB = 'sync-votes'
 
@@ -28,7 +28,7 @@ export async function syncVotes(): Promise<void> {
         againstCount: scrutin.againstCount,
         abstentionCount: scrutin.abstentionCount,
         missingCount: scrutin.missingCount,
-        rawData: scrutin.rawData as Record<string, unknown>,
+        rawData: scrutin.rawData as unknown as Record<string, unknown>,
         syncedAt: new Date(),
       })
       .onConflictDoUpdate({

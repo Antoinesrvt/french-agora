@@ -20,6 +20,8 @@ export const procurementContracts = pgTable(
     duration: varchar('duration', { length: 50 }),
     region: varchar('region', { length: 100 }),
     department: varchar('department', { length: 100 }),
+    // Human-readable contract description (DECP objet field)
+    description: varchar('description', { length: 500 }),
     // EU Common Procurement Vocabulary code
     cpv: varchar('cpv', { length: 20 }),
     cpvLabel: varchar('cpv_label', { length: 300 }),

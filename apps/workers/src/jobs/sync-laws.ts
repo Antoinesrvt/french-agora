@@ -1,7 +1,7 @@
 import { createAnBulkClient, fetchDossiers } from '@agora/connector-an'
 import { db, laws, lawStages } from '@agora/db'
 import { sql } from 'drizzle-orm'
-import { logger } from '../logger.js'
+import { logger } from '../logger'
 
 const JOB = 'sync-laws'
 
@@ -32,7 +32,7 @@ export async function syncLaws(): Promise<void> {
         status: dossier.status,
         depositedAt: dossier.depositedAt ? new Date(dossier.depositedAt) : null,
         legislature: dossier.legislature,
-        rawData: dossier.rawData as Record<string, unknown>,
+        rawData: dossier.rawData as unknown as Record<string, unknown>,
         syncedAt: new Date(),
         updatedAt: new Date(),
       })

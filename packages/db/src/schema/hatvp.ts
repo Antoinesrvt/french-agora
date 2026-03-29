@@ -1,5 +1,5 @@
 import { bigint, date, jsonb, pgTable, timestamp, varchar } from 'drizzle-orm/pg-core'
-import { deputies } from './deputies.js'
+import { deputies } from './deputies'
 
 export const hatvpDeclarations = pgTable('hatvp_declarations', {
   id: varchar('id', { length: 100 }).primaryKey(),

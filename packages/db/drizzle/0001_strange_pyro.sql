@@ -1,0 +1,1 @@
+ALTER TABLE "procurement_contracts" ADD COLUMN "description" varchar(500);

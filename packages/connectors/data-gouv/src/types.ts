@@ -36,19 +36,23 @@ export interface DecpContract {
   codeCPV?: string
 }
 
-/** Budget PLF/LFI row */
+/** Budget PLF row — matches data.economie.gouv.fr PLF exports JSON format */
 export interface BudgetRow {
-  annee: number
-  codeMission: string
-  libelleMission: string
-  codePrograme: string
-  libellePrograme: string
-  codeAction?: string
-  libelleAction?: string
-  aeVotee: number
-  cpVotee: number
-  aeExecutee?: number
-  cpExecutee?: number
-  codMinistere: string
-  libelleMinistere: string
+  exercice: number
+  loi: string
+  typebudget?: string
+  ministere: string
+  libelle_ministere: string
+  mission: string
+  libelle_mission: string
+  programme: string
+  libelle_programme: string
+  action?: string | null
+  libelle_action?: string | null
+  sous_action?: string | null
+  libelle_sous_action?: string | null
+  categorie?: string
+  titre?: string
+  autorisation_engagement: number
+  credit_de_paiement: number
 }

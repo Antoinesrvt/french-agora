@@ -1,0 +1,268 @@
+#!/usr/bin/env bash
+# =============================================================================
+# agora — local dev & deployment CLI
+# Usage: ./agora <command> [args]
+# =============================================================================
+set -euo pipefail
+
+CYAN='\033[0;36m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+RED='\033[0;31m'
+BOLD='\033[1m'
+RESET='\033[0m'
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+info()    { echo -e "${CYAN}▶${RESET} $*"; }
+success() { echo -e "${GREEN}✔${RESET} $*"; }
+warn()    { echo -e "${YELLOW}!${RESET} $*"; }
+die()     { echo -e "${RED}✖${RESET} $*" >&2; exit 1; }
+bold()    { echo -e "${BOLD}$*${RESET}"; }
+
+# Load .env if present (for DATABASE_URL etc.)
+if [[ -f "$ROOT/.env" ]]; then
+  set -a; source "$ROOT/.env"; set +a
+fi
+
+# ── Helpers ────────────────────────────────────────────────────────────────────
+
+require_docker() {
+  docker info &>/dev/null || die "Docker is not running. Start Docker Desktop and retry."
+}
+
+require_env() {
+  [[ -f "$ROOT/.env" ]] || die "No .env file found. Run:  cp .env.example .env"
+}
+
+infra_up() {
+  info "Starting infrastructure (Postgres + Redis)..."
+  docker compose -f "$ROOT/docker-compose.dev.yml" up -d
+  info "Waiting for Postgres to be ready..."
+  until docker compose -f "$ROOT/docker-compose.dev.yml" exec -T postgres \
+      pg_isready -U agora -d agora &>/dev/null; do
+    sleep 1
+  done
+  success "Infrastructure ready"
+}
+
+# ── Commands ───────────────────────────────────────────────────────────────────
+
+cmd_help() {
+  bold "\nAgora CLI"
+  echo ""
+  echo "  Local development"
+  echo "    dev                 Start infra + web + workers in dev mode"
+  echo "    infra               Start only Postgres + Redis"
+  echo "    web                 Start web app only (needs infra running)"
+  echo "    workers             Start workers only (needs infra running)"
+  echo ""
+  echo "  Database"
+  echo "    migrate             Run pending Drizzle migrations"
+  echo "    studio              Open Drizzle Studio"
+  echo "    reset               Drop all data and re-migrate (destructive!)"
+  echo "    generate            Generate Drizzle migration from schema diff"
+  echo ""
+  echo "  Sync jobs (run once immediately)"
+  echo "    sync <job>          Run a sync job once"
+  echo "    sync all            Run all sync jobs in dependency order"
+  echo ""
+  echo "    Jobs: groups, deputies, votes, laws, hatvp, budget, procurement, infrastructure"
+  echo ""
+  echo "  Docker stack"
+  echo "    up [--build]        Start full stack (all services)"
+  echo "    down                Stop all services"
+  echo "    restart [service]   Restart a service (default: all)"
+  echo "    logs [service]      Tail logs (default: all)"
+  echo "    ps                  Show container status"
+  echo "    shell <service>     Open a shell in a container"
+  echo ""
+  echo "  Code quality"
+  echo "    build               Build all packages"
+  echo "    typecheck           Type-check everything"
+  echo "    lint                Lint everything"
+  echo ""
+}
+
+cmd_dev() {
+  require_docker
+  require_env
+  infra_up
+  pnpm db:migrate
+  info "Starting dev servers (web + workers)..."
+  exec pnpm dev
+}
+
+cmd_infra() {
+  require_docker
+  require_env
+  infra_up
+}
+
+cmd_web() {
+  require_env
+  info "Starting web app..."
+  exec pnpm --filter @agora/web dev
+}
+
+cmd_workers() {
+  require_env
+  info "Starting workers..."
+  exec pnpm --filter @agora/workers dev
+}
+
+cmd_migrate() {
+  require_env
+  info "Running database migrations..."
+  pnpm db:migrate
+  success "Migrations applied"
+}
+
+cmd_generate() {
+  info "Generating Drizzle migration from schema diff..."
+  pnpm db:generate
+  success "Migration file generated — review it in packages/db/drizzle/ before applying"
+}
+
+cmd_studio() {
+  require_env
+  info "Opening Drizzle Studio..."
+  exec pnpm db:studio
+}
+
+cmd_reset() {
+  require_docker
+  require_env
+  warn "This will DELETE all local data. Continue? [y/N]"
+  read -r answer
+  [[ "$answer" == "y" || "$answer" == "Y" ]] || { info "Aborted."; exit 0; }
+  info "Stopping and removing volumes..."
+  docker compose -f "$ROOT/docker-compose.dev.yml" down -v
+  infra_up
+  cmd_migrate
+  success "Database reset complete"
+}
+
+cmd_sync() {
+  require_env
+  local job="${1:-}"
+
+  if [[ -z "$job" ]]; then
+    die "Usage: ./agora sync <job>\nJobs: groups, deputies, votes, laws, hatvp, budget, procurement, infrastructure, all"
+  fi
+
+  if [[ "$job" == "all" ]]; then
+    info "Running all sync jobs in dependency order..."
+    for j in groups deputies votes laws hatvp budget procurement infrastructure; do
+      info "  → sync-$j"
+      pnpm --filter @agora/workers run-job "$j"
+    done
+    success "All sync jobs complete"
+  else
+    info "Running sync job: $job"
+    pnpm --filter @agora/workers run-job "$job"
+    success "sync-$job complete"
+  fi
+}
+
+cmd_up() {
+  require_docker
+  require_env
+  local build_flag=""
+  [[ "${1:-}" == "--build" ]] && build_flag="--build"
+  info "Starting full Docker stack..."
+  docker compose -f "$ROOT/docker-compose.yml" up -d $build_flag
+  success "Stack is up — web: http://localhost:3000"
+}
+
+cmd_down() {
+  require_docker
+  info "Stopping all services..."
+  docker compose -f "$ROOT/docker-compose.yml" down 2>/dev/null || true
+  docker compose -f "$ROOT/docker-compose.dev.yml" down 2>/dev/null || true
+  success "All services stopped"
+}
+
+cmd_restart() {
+  require_docker
+  local service="${1:-}"
+  if [[ -n "$service" ]]; then
+    info "Restarting $service..."
+    docker compose -f "$ROOT/docker-compose.yml" restart "$service"
+  else
+    info "Restarting all services..."
+    docker compose -f "$ROOT/docker-compose.yml" restart
+  fi
+  success "Done"
+}
+
+cmd_logs() {
+  require_docker
+  local service="${1:-}"
+  if [[ -n "$service" ]]; then
+    docker compose -f "$ROOT/docker-compose.yml" logs -f "$service"
+  else
+    docker compose -f "$ROOT/docker-compose.yml" logs -f
+  fi
+}
+
+cmd_ps() {
+  require_docker
+  bold "\n── Dev infrastructure ──"
+  docker compose -f "$ROOT/docker-compose.dev.yml" ps 2>/dev/null || echo "  (not running)"
+  bold "\n── Full stack ──"
+  docker compose -f "$ROOT/docker-compose.yml" ps 2>/dev/null || echo "  (not running)"
+  echo ""
+}
+
+cmd_shell() {
+  require_docker
+  local service="${1:-}"
+  [[ -n "$service" ]] || die "Usage: ./agora shell <service>  (web, workers, postgres, redis)"
+  docker compose -f "$ROOT/docker-compose.yml" exec "$service" sh
+}
+
+cmd_build() {
+  info "Building all packages..."
+  pnpm build
+  success "Build complete"
+}
+
+cmd_typecheck() {
+  info "Type-checking..."
+  pnpm typecheck
+  success "No type errors"
+}
+
+cmd_lint() {
+  info "Linting..."
+  pnpm lint
+  success "No lint errors"
+}
+
+# ── Dispatch ───────────────────────────────────────────────────────────────────
+
+cd "$ROOT"
+
+case "${1:-help}" in
+  dev)        cmd_dev ;;
+  infra)      cmd_infra ;;
+  web)        cmd_web ;;
+  workers)    cmd_workers ;;
+  migrate)    cmd_migrate ;;
+  generate)   cmd_generate ;;
+  studio)     cmd_studio ;;
+  reset)      cmd_reset ;;
+  sync)       cmd_sync "${2:-}" ;;
+  up)         cmd_up "${2:-}" ;;
+  down)       cmd_down ;;
+  restart)    cmd_restart "${2:-}" ;;
+  logs)       cmd_logs "${2:-}" ;;
+  ps|status)  cmd_ps ;;
+  shell)      cmd_shell "${2:-}" ;;
+  build)      cmd_build ;;
+  typecheck)  cmd_typecheck ;;
+  lint)       cmd_lint ;;
+  help|--help|-h) cmd_help ;;
+  *) die "Unknown command: ${1}\nRun ./agora help for usage." ;;
+esac

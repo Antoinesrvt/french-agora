@@ -1,5 +1,5 @@
 import cron from 'node-cron'
-import { logger } from './logger.js'
+import { logger } from './logger'
 
 type JobFn = () => Promise<void>
 

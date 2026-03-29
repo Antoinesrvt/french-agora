@@ -1,7 +1,9 @@
+'use client'
+
 import type { ReactNode } from 'react'
 import { Card, CardBody, CardHeader } from '@heroui/react'
-import { cn } from '../lib/cn.js'
-import { DataBadge } from './DataBadge.js'
+import { cn } from '../lib/cn'
+import { DataBadge } from './DataBadge'
 
 interface ModuleCardProps {
   title: string

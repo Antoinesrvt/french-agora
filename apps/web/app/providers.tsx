@@ -1,6 +1,6 @@
 'use client'
 
-import { HeroUIProvider } from '@heroui/react'
+import { HeroUIProvider } from '@/components/heroui'
 import type { ReactNode } from 'react'
 
 export function Providers({ children }: { children: ReactNode }) {

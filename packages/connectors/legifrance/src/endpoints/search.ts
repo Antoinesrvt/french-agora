@@ -1,5 +1,5 @@
 import type { KyInstance } from 'ky'
-import type { LegiSearchResponse, JoPublication } from '../types.js'
+import type { LegiSearchResponse, JoPublication } from '../types'
 
 /** Search promulgated laws by title or NOR reference */
 export async function searchLaws(

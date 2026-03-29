@@ -1,8 +1,8 @@
-export { createGeoClient } from './client.js'
+export { createGeoClient } from './client'
 export {
   fetchCommune,
   fetchCommunesByDepartement,
   fetchAllDepartements,
   fetchAllRegions,
-} from './endpoints/communes.js'
-export type * from './types.js'
+} from './endpoints/communes'
+export type * from './types'

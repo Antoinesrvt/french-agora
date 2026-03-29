@@ -1,5 +1,5 @@
 import type { HeroUIPluginConfig } from '@heroui/react'
-import { FRANCE_COLORS } from './colors.js'
+import { FRANCE_COLORS } from './colors'
 
 export const herouiTheme: HeroUIPluginConfig = {
   themes: {

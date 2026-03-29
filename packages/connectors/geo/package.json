@@ -2,15 +2,26 @@
   "name": "@agora/connector-geo",
   "version": "0.1.0",
   "private": true,
-  "main": "./dist/index.js",
-  "types": "./dist/index.d.ts",
-  "exports": { ".": { "import": "./dist/index.js", "types": "./dist/index.d.ts" } },
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "import": "./src/index.ts",
+      "require": "./src/index.ts",
+      "types": "./src/index.ts"
+    }
+  },
   "scripts": {
     "build": "tsc",
-    "dev": "tsc --watch",
+    "dev": "echo \"source mode \u2014 no compile needed\"",
     "typecheck": "tsc --noEmit",
     "clean": "rm -rf dist"
   },
-  "dependencies": { "ky": "^1.7.0" },
-  "devDependencies": { "@agora/config": "workspace:*", "typescript": "^5.7.0" }
+  "dependencies": {
+    "ky": "^1.7.0"
+  },
+  "devDependencies": {
+    "@agora/config": "workspace:*",
+    "typescript": "^5.7.0"
+  }
 }

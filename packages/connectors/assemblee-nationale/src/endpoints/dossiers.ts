@@ -1,13 +1,9 @@
+import AdmZip from 'adm-zip'
 import type { KyInstance } from 'ky'
-import type { AnDossier } from '../types.js'
+import type { AnDossier } from '../types'
 
-interface DossiersResponse {
-  export: {
-    dossiersLegislatifs: {
-      dossier: AnDossier[]
-    }
-  }
-}
+const DOSSIERS_ZIP_PATH =
+  'static/openData/repository/17/loi/dossiers_legislatifs/Dossiers_Legislatifs.json.zip'
 
 export interface NormalizedDossier {
   id: string
@@ -19,40 +15,71 @@ export interface NormalizedDossier {
   rawData: AnDossier
 }
 
+/** Extracts a string value that may be a plain string or `{"#text":"..."}` from XML→JSON conversion */
+function getText(val: unknown): string {
+  if (typeof val === 'string') return val
+  if (typeof val === 'object' && val !== null && '#text' in val) {
+    return String((val as Record<string, unknown>)['#text'] ?? '')
+  }
+  return ''
+}
+
+/**
+ * Fetches dossiers législatifs by downloading the AN bulk ZIP export.
+ * The ZIP contains one JSON file per dossier.
+ */
 export async function fetchDossiers(
   client: KyInstance,
   legislature = '17',
 ): Promise<NormalizedDossier[]> {
-  const data = await client
-    .get(`opendata/dossiers-legislatifs/json/export.json`)
-    .json<DossiersResponse>()
+  const buffer = await client.get(DOSSIERS_ZIP_PATH).arrayBuffer()
+  const zip = new AdmZip(Buffer.from(buffer))
 
-  const dossiers = data.export.dossiersLegislatifs.dossier
+  const dossiers: NormalizedDossier[] = []
+  for (const entry of zip.getEntries()) {
+    if (!entry.entryName.endsWith('.json')) continue
+    try {
+      const content = entry.getData().toString('utf8')
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const raw = JSON.parse(content) as { dossierParlementaire?: any; dossier?: any }
+      const dossierRaw = raw.dossierParlementaire ?? raw.dossier
+      if (!dossierRaw) continue
+
+      const normalized = normalizeDossier(dossierRaw as AnDossier)
+      if (normalized.legislature !== legislature) continue
+      dossiers.push(normalized)
+    } catch {
+      // skip malformed entries
+    }
+  }
+
   return dossiers
-    .filter((d) => d.legislature === legislature)
-    .map(normalizeDossier)
 }
 
-function normalizeDossier(raw: AnDossier): NormalizedDossier {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeDossier(raw: any): NormalizedDossier {
   const actes = raw.actesLegislatifs?.acteLegislatif
   const acteList = actes ? (Array.isArray(actes) ? actes : [actes]) : []
 
-  const stages = acteList.map((a) => ({
-    code: a.codeActe,
-    date: a.dateActe ?? null,
-    chamber: deriveChamber(a.codeActe),
-  }))
+  const stages = acteList.map(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (a: any) => ({
+      code: getText(a.codeActe),
+      date: getText(a.dateActe) || null,
+      chamber: deriveChamber(getText(a.codeActe)),
+    }),
+  )
 
-  const status = deriveStatus(raw)
+  const legislature = getText(raw.legislature) || null
 
   return {
-    id: raw.uid,
-    title: raw.titre,
-    status,
-    depositedAt: raw.cycleDeVie?.chrono?.dateDepot ?? null,
-    legislature: raw.legislature ?? null,
+    id: getText(raw.uid),
+    title: getText(raw.titre) || getText(raw.titrePrincipal) || '',
+    status: deriveStatus(raw),
+    depositedAt: getText(raw.cycleDeVie?.chrono?.dateDepot) || null,
+    legislature,
     stages,
-    rawData: raw,
+    rawData: raw as AnDossier,
   }
 }
 
@@ -63,14 +90,15 @@ function deriveChamber(codeActe: string): string | null {
   return null
 }
 
-function deriveStatus(dossier: AnDossier): string {
-  const etat = dossier.cycleDeVie?.etatAvancement
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function deriveStatus(dossier: any): string {
+  const etat = getText(dossier.cycleDeVie?.etatAvancement)
   if (!etat) return 'deposited'
   const map: Record<string, string> = {
-    'Promulguée': 'promulgated',
-    'Adoptée': 'promulgated',
-    'Rejetée': 'rejected',
-    'Retirée': 'withdrawn',
+    Promulguée: 'promulgated',
+    Adoptée: 'promulgated',
+    Rejetée: 'rejected',
+    Retirée: 'withdrawn',
     'En cours': 'in_progress',
   }
   return map[etat] ?? 'in_progress'

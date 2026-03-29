@@ -1,7 +1,7 @@
 'use client'
 
 import { Chip } from '@heroui/react'
-import type { VotePosition } from '../theme/colors.js'
+import type { VotePosition } from '../theme/colors'
 
 interface VoteBadgeProps {
   position: VotePosition

@@ -1,7 +1,7 @@
 import { createAnBulkClient, fetchDeputies } from '@agora/connector-an'
-import { db, deputies, parliamentaryGroups } from '@agora/db'
-import { eq, sql } from 'drizzle-orm'
-import { logger } from '../logger.js'
+import { db, deputies } from '@agora/db'
+import { sql } from 'drizzle-orm'
+import { logger } from '../logger'
 
 const JOB = 'sync-deputies'
 
@@ -25,7 +25,7 @@ export async function syncDeputies(): Promise<void> {
         constituencyCode: deputy.constituencyCode,
         legislature: deputy.legislature,
         isActive: true,
-        rawData: deputy.rawData as Record<string, unknown>,
+        rawData: deputy.rawData as unknown as Record<string, unknown>,
         syncedAt: new Date(),
         updatedAt: new Date(),
       })

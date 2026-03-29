@@ -1,4 +1,4 @@
-import { cn } from '../lib/cn.js'
+import { cn } from '../lib/cn'
 
 interface TricolorBarProps {
   /** 'vertical' for nav brand bar, 'horizontal' for hero accent */

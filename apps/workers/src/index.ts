@@ -1,9 +1,13 @@
-import { startScheduler } from './scheduler.js'
-import { syncDeputies } from './jobs/sync-deputies.js'
-import { syncVotes } from './jobs/sync-votes.js'
-import { syncLaws } from './jobs/sync-laws.js'
-import { syncHatvp } from './jobs/sync-hatvp.js'
-import { logger } from './logger.js'
+import { startScheduler } from './scheduler'
+import { syncGroups } from './jobs/sync-groups'
+import { syncDeputies } from './jobs/sync-deputies'
+import { syncVotes } from './jobs/sync-votes'
+import { syncLaws } from './jobs/sync-laws'
+import { syncHatvp } from './jobs/sync-hatvp'
+import { syncBudget } from './jobs/sync-budget'
+import { syncProcurement } from './jobs/sync-procurement'
+import { syncInfrastructure } from './jobs/sync-infrastructure'
+import { logger } from './logger'
 
 const env = (key: string, fallback: string) => process.env[key] ?? fallback
 
@@ -14,14 +18,21 @@ logger.info('startup', 'Agora workers starting', {
 
 startScheduler([
   {
+    // Must run before sync-deputies — deputies FK → parliamentary_groups
+    name: 'sync-groups',
+    schedule: env('SYNC_GROUPS_CRON', '0 3 * * *'),
+    fn: syncGroups,
+    runOnStart: true,
+  },
+  {
     name: 'sync-deputies',
-    schedule: env('SYNC_DEPUTIES_CRON', '0 3 * * *'),
+    schedule: env('SYNC_DEPUTIES_CRON', '5 3 * * *'),
     fn: syncDeputies,
     runOnStart: true,
   },
   {
     name: 'sync-votes',
-    // Every 30 minutes during session, nightly otherwise
+    // Every 30 minutes — votes update frequently during sessions
     schedule: env('SYNC_VOTES_CRON', '*/30 * * * *'),
     fn: syncVotes,
     runOnStart: true,
@@ -30,13 +41,34 @@ startScheduler([
     name: 'sync-laws',
     schedule: env('SYNC_LAWS_CRON', '0 4 * * *'),
     fn: syncLaws,
-    runOnStart: false,
+    runOnStart: true,
   },
   {
     name: 'sync-hatvp',
-    // Weekly on Monday — HATVP data doesn't change often
+    // Weekly on Monday — HATVP data updates rarely
     schedule: env('SYNC_HATVP_CRON', '0 5 * * 1'),
     fn: syncHatvp,
-    runOnStart: false,
+    runOnStart: true,
+  },
+  {
+    name: 'sync-budget',
+    // Monthly on the 1st — budget data is published annually
+    schedule: env('SYNC_BUDGET_CRON', '0 6 1 * *'),
+    fn: syncBudget,
+    runOnStart: true,
+  },
+  {
+    name: 'sync-procurement',
+    // Nightly at 2am — DECP is updated daily
+    schedule: env('SYNC_PROCUREMENT_CRON', '0 2 * * *'),
+    fn: syncProcurement,
+    runOnStart: true,
+  },
+  {
+    name: 'sync-infrastructure',
+    // Monthly on the 1st — infrastructure projects change slowly
+    schedule: env('SYNC_INFRASTRUCTURE_CRON', '0 7 1 * *'),
+    fn: syncInfrastructure,
+    runOnStart: true,
   },
 ])

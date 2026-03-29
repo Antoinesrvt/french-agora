@@ -1,5 +1,5 @@
 import type { KyInstance } from 'ky'
-import type { Commune, Departement, Region } from '../types.js'
+import type { Commune, Departement, Region } from '../types'
 
 export async function fetchCommune(client: KyInstance, code: string): Promise<Commune> {
   return client

@@ -1,2 +1,2 @@
-export * from './colors.js'
-export * from './heroui.js'
+export * from './colors'
+export * from './heroui'
