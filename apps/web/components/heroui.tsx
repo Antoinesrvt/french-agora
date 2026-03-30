@@ -18,6 +18,7 @@ export {
   NavbarMenu,
   NavbarMenuItem,
   Input,
+  Pagination,
   Select,
   SelectItem,
   Tab,

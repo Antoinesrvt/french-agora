@@ -125,14 +125,22 @@ export default async function EluDetailPage({ params, searchParams }: PageProps)
                   Historique de votes récents
                 </p>
                 {voteHistory.length > 0 ? (
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col gap-1.5">
                     {voteHistory.map((v) => (
                       <div
                         key={v.scrutinId}
-                        className="flex items-center justify-between gap-2 text-sm"
+                        className="flex items-start justify-between gap-2 rounded-lg p-2 transition-colors hover:bg-default-50"
                       >
-                        <span className="line-clamp-2 flex-1 text-default-700">{v.title}</span>
-                        <VoteBadge position={v.position as 'for' | 'against' | 'abstention' | 'missing'} />
+                        <a
+                          href={`/hemicycle?scrutin_id=${v.scrutinId}`}
+                          className="line-clamp-2 flex-1 text-xs text-default-700 hover:text-primary"
+                          title="Voir ce vote dans l'hémicycle"
+                        >
+                          {v.title}
+                        </a>
+                        <div className="shrink-0">
+                          <VoteBadge position={v.position as 'for' | 'against' | 'abstention' | 'missing'} />
+                        </div>
                       </div>
                     ))}
                   </div>

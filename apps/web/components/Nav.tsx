@@ -13,17 +13,18 @@ import {
   Tab,
 } from '@/components/heroui'
 import { TricolorBar } from '@agora/ui'
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, Settings } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
 
 const NAV_ITEMS = [
+  { href: '/circonscription', label: 'Ma Circo' },
   { href: '/hemicycle', label: 'Hémicycle' },
+  { href: '/elus', label: 'Élus' },
   { href: '/lois', label: 'Lois' },
   { href: '/partis', label: 'Partis' },
   { href: '/budget', label: 'Budget' },
   { href: '/infrastructure', label: 'Infrastructure' },
-  { href: '/elus', label: 'Élus' },
   { href: '/marches', label: 'Marchés' },
 ]
 
@@ -83,6 +84,17 @@ export function Nav() {
 
       {/* Actions */}
       <NavbarContent justify="end" className="gap-1">
+        <Button
+          as="a"
+          href="/admin"
+          isIconOnly
+          variant="light"
+          size="sm"
+          aria-label="Administration"
+          className="text-default-500 hover:text-foreground"
+        >
+          <Settings size={15} />
+        </Button>
         <Button
           as="a"
           href="https://github.com/agora-france/agora"

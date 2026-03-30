@@ -30,6 +30,7 @@ export async function syncLaws(): Promise<void> {
         slug,
         title: dossier.title,
         status: dossier.status,
+        originChamber: dossier.originChamber,
         depositedAt: dossier.depositedAt ? new Date(dossier.depositedAt) : null,
         legislature: dossier.legislature,
         rawData: dossier.rawData as unknown as Record<string, unknown>,
@@ -39,7 +40,10 @@ export async function syncLaws(): Promise<void> {
       .onConflictDoUpdate({
         target: laws.id,
         set: {
+          title: sql`excluded.title`,
           status: sql`excluded.status`,
+          originChamber: sql`excluded.origin_chamber`,
+          depositedAt: sql`excluded.deposited_at`,
           rawData: sql`excluded.raw_data`,
           syncedAt: sql`excluded.synced_at`,
           updatedAt: sql`excluded.updated_at`,

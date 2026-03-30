@@ -9,6 +9,7 @@ export interface NormalizedDossier {
   id: string
   title: string
   status: string
+  originChamber: string | null
   depositedAt: string | null
   legislature: string | null
   stages: Array<{ code: string; date: string | null; chamber: string | null }>
@@ -22,6 +23,45 @@ function getText(val: unknown): string {
     return String((val as Record<string, unknown>)['#text'] ?? '')
   }
   return ''
+}
+
+/**
+ * Recursively walks actesLegislatifs to find the first act whose codeActe ends with '-DEPOT'
+ * and returns its dateActe. The deposit date is always in a nested sub-act, not at the root.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function findDepositDate(acteList: any[]): string | null {
+  for (const acte of acteList) {
+    const code = getText(acte.codeActe)
+    if (code.endsWith('-DEPOT') || code === 'DEPOT') {
+      const date = getText(acte.dateActe)
+      if (date) return date
+    }
+    const nested = acte.actesLegislatifs?.acteLegislatif
+    if (nested) {
+      const nestedList = Array.isArray(nested) ? nested : [nested]
+      const found = findDepositDate(nestedList)
+      if (found) return found
+    }
+  }
+  return null
+}
+
+/**
+ * Recursively collects all codeActe values from nested actesLegislatifs.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function collectAllCodes(acteList: any[]): string[] {
+  const codes: string[] = []
+  for (const acte of acteList) {
+    codes.push(getText(acte.codeActe))
+    const nested = acte.actesLegislatifs?.acteLegislatif
+    if (nested) {
+      const nestedList = Array.isArray(nested) ? nested : [nested]
+      codes.push(...collectAllCodes(nestedList))
+    }
+  }
+  return codes
 }
 
 /**
@@ -72,11 +112,25 @@ function normalizeDossier(raw: any): NormalizedDossier {
 
   const legislature = getText(raw.legislature) || null
 
+  // Title: actual field is raw.titreDossier.titre (not raw.titre which is always absent)
+  const title =
+    getText(raw.titreDossier?.titre) ||
+    getText(raw.titre) ||
+    getText(raw.titrePrincipal) ||
+    ''
+
+  // Origin chamber: derived from the first top-level act code (e.g. "AN1" → "AN")
+  const originChamber = acteList.length > 0 ? deriveChamber(getText(acteList[0].codeActe)) : null
+
+  // Deposit date: buried in nested sub-acts with code ending in "-DEPOT"
+  const depositedAt = findDepositDate(acteList)
+
   return {
     id: getText(raw.uid),
-    title: getText(raw.titre) || getText(raw.titrePrincipal) || '',
-    status: deriveStatus(raw),
-    depositedAt: getText(raw.cycleDeVie?.chrono?.dateDepot) || null,
+    title,
+    status: deriveStatus(acteList),
+    originChamber,
+    depositedAt,
     legislature,
     stages,
     rawData: raw as AnDossier,
@@ -90,16 +144,36 @@ function deriveChamber(codeActe: string): string | null {
   return null
 }
 
+/**
+ * Derives legislative status from the flat list of all act codes.
+ * Top-level codes (AN1, SN1, AN2, PROM, CMP, ...) represent stages.
+ * PROM is the actual promulgation code used by the AN export.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function deriveStatus(dossier: any): string {
-  const etat = getText(dossier.cycleDeVie?.etatAvancement)
-  if (!etat) return 'deposited'
-  const map: Record<string, string> = {
-    Promulguée: 'promulgated',
-    Adoptée: 'promulgated',
-    Rejetée: 'rejected',
-    Retirée: 'withdrawn',
-    'En cours': 'in_progress',
+function deriveStatus(acteList: any[]): string {
+  const topCodes = acteList.map((a: any) => getText(a.codeActe))
+  const allCodes = collectAllCodes(acteList)
+
+  // Promulgated: PROM is the real AN code; also check verbose variants
+  if (topCodes.includes('PROM') || allCodes.some((c) => c.includes('PROMULGATION') || c.includes('PROMULG'))) {
+    return 'promulgated'
   }
-  return map[etat] ?? 'in_progress'
+  // Rejected / withdrawn
+  if (allCodes.some((c) => c.includes('REJET') || c.includes('ARRETDEF'))) return 'rejected'
+  if (allCodes.some((c) => c === 'RETR' || c.endsWith('-RETR'))) return 'withdrawn'
+
+  // CMP (commission mixte paritaire)
+  if (topCodes.some((c) => c.startsWith('CMP'))) return 'cmp'
+
+  // Later stage codes (second reading, nouvelle lecture, lecture définitive, etc.)
+  const secondReadingCodes = ['AN2', 'SN2', 'ANNLEC', 'SNNLEC', 'ANLDEF', 'AN20', 'AN21']
+  if (topCodes.some((c) => secondReadingCodes.includes(c))) return 'second_reading'
+
+  // First reading at either chamber, or lecture unique (international treaties etc.)
+  if (topCodes.some((c) => c === 'AN1' || c === 'SN1' || c === 'ANLUNI')) {
+    if (allCodes.some((c) => c.endsWith('-COM'))) return 'in_committee'
+    return 'first_reading'
+  }
+
+  return 'deposited'
 }

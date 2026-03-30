@@ -32,19 +32,28 @@ const DEPT_TO_REGION: Record<string, string> = {
 }
 
 function normalizeContract(raw: DecpContract) {
-  const titulaire = raw.titulaires?.[0]
+  // Handle both flat (legacy) and nested 2026 structure: titulaires[0].titulaire.id
+  const titulaireEntry = raw.titulaires?.[0]
+  const titulaire = titulaireEntry?.titulaire ?? titulaireEntry
+
+  const supplierSiret = titulaire?.id?.replace(/\D/g, '').slice(0, 14) ?? null
+  const supplierName = titulaire?.denominationSociale ?? (supplierSiret ? `SIRET ${supplierSiret}` : null)
+
+  const buyerSiret = raw.acheteur?.id?.replace(/\D/g, '').slice(0, 14) ?? null
+  const buyerName = raw.acheteur?.nom ?? (buyerSiret ? `SIRET ${buyerSiret}` : 'Inconnu')
+
   const lieuCode = raw.lieuExecution?.code
   const deptCode = lieuCode?.slice(0, 2)
   const region = deptCode ? (DEPT_TO_REGION[deptCode] ?? null) : null
 
   return {
     id: raw.id,
-    buyerName: raw.acheteur?.nom ?? 'Inconnu',
-    buyerSiret: raw.acheteur?.id?.replace(/\D/g, '').slice(0, 14) ?? null,
+    buyerName,
+    buyerSiret,
     buyerType: null,
-    supplierName: titulaire?.denominationSociale ?? null,
-    supplierSiret: titulaire?.id?.replace(/\D/g, '').slice(0, 14) ?? null,
-    amount: raw.montant ?? null,
+    supplierName,
+    supplierSiret,
+    amount: raw.montant != null ? String(raw.montant) : null,
     description: raw.objet?.slice(0, 500) ?? null,
     type: raw.nature ?? null,
     procedure: raw.procedure ?? null,
@@ -78,7 +87,13 @@ export async function syncProcurement(): Promise<void> {
 
     for (let i = 0; i < contracts.length; i += CHUNK) {
       const chunk = contracts.slice(i, i + CHUNK)
-      const values = chunk.map(normalizeContract)
+      // Deduplicate by ID within chunk — DECP files sometimes contain duplicate contract IDs
+      const seen = new Set<string>()
+      const values = chunk.map(normalizeContract).filter((v) => {
+        if (seen.has(v.id)) return false
+        seen.add(v.id)
+        return true
+      })
 
       await db
         .insert(procurementContracts)

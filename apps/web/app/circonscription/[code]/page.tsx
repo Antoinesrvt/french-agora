@@ -15,11 +15,12 @@ interface PageProps {
   searchParams: Promise<{ embed?: string }>
 }
 
-function formatAmount(n: number | null): string {
-  if (!n) return '—'
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)} M€`
-  if (n >= 1_000) return `${(n / 1_000).toFixed(0)} k€`
-  return `${n.toLocaleString('fr-FR')} €`
+function formatAmount(n: string | number | null): string {
+  const v = n != null ? Number(n) : null
+  if (!v) return '—'
+  if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)} M€`
+  if (v >= 1_000) return `${(v / 1_000).toFixed(0)} k€`
+  return `${v.toLocaleString('fr-FR')} €`
 }
 
 export default async function CirconscriptionPage({ params, searchParams }: PageProps) {

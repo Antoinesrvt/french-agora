@@ -46,9 +46,18 @@ export async function fetchProcurementPage(
   staticClient: KyInstance,
   url: string,
 ): Promise<DecpContract[]> {
-  const data = await staticClient.get(url).json<DecpResponse | { marches: DecpContract[] }>()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const data = await staticClient.get(url).json<any>()
 
-  if ('marches' in data) return data.marches
-  if ('data' in data) return data.data
+  // Current DECP shape: { marches: { marche: [...] } }
+  if (data?.marches?.marche) {
+    const list = data.marches.marche
+    return Array.isArray(list) ? list : [list]
+  }
+  // Legacy shape: { marches: [...] }
+  if (Array.isArray(data?.marches)) return data.marches as DecpContract[]
+  // Paginated shape: { data: [...] }
+  if (Array.isArray(data?.data)) return data.data as DecpContract[]
+
   return []
 }

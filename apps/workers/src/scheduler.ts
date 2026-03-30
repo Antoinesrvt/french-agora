@@ -1,5 +1,6 @@
 import cron from 'node-cron'
 import { logger } from './logger'
+import { runWithLogging } from './sync-logger'
 
 type JobFn = () => Promise<void>
 
@@ -11,12 +12,12 @@ interface ScheduledJob {
 }
 
 /**
- * Wraps a job function with error handling and logging.
+ * Wraps a job with error handling and DB run tracking.
  * Jobs never crash the scheduler — errors are logged and recovered.
  */
 function wrapJob(name: string, fn: JobFn): () => void {
   return () => {
-    fn().catch((err: unknown) => {
+    runWithLogging(name, fn).catch((err: unknown) => {
       logger.error(name, 'Job failed', err instanceof Error ? err.message : String(err))
     })
   }

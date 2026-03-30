@@ -1,19 +1,26 @@
 import { createAnBulkClient, fetchScrutins } from '@agora/connector-an'
-import { db, scrutins, deputyVotes } from '@agora/db'
+import { db, scrutins, deputyVotes, deputies } from '@agora/db'
 import { sql } from 'drizzle-orm'
 import { logger } from '../logger'
 
 const JOB = 'sync-votes'
+const CHUNK_SIZE = 500
 
 export async function syncVotes(): Promise<void> {
   logger.info(JOB, 'Starting vote sync')
   const client = createAnBulkClient()
+
+  // Build a set of known deputy IDs to avoid FK violations
+  const allDeputies = await db.select({ id: deputies.id }).from(deputies)
+  const knownDeputyIds = new Set(allDeputies.map((d) => d.id))
+  logger.info(JOB, `Loaded ${knownDeputyIds.size} known deputy IDs`)
 
   const normalized = await fetchScrutins(client)
   logger.info(JOB, `Fetched ${normalized.length} scrutins from AN`)
 
   let upsertedScrutins = 0
   let upsertedVotes = 0
+  let skippedVotes = 0
 
   for (const scrutin of normalized) {
     // Upsert the scrutin
@@ -45,21 +52,31 @@ export async function syncVotes(): Promise<void> {
       })
     upsertedScrutins++
 
-    // Upsert individual deputy votes
-    if (scrutin.deputyVotes.length > 0) {
-      await db
-        .insert(deputyVotes)
-        .values(
-          scrutin.deputyVotes.map((v) => ({
-            scrutinId: scrutin.id,
-            deputyId: v.deputyId,
-            position: v.position,
-          })),
-        )
-        .onConflictDoNothing()
-      upsertedVotes += scrutin.deputyVotes.length
+    // Filter to only known deputies to avoid FK violations
+    const validVotes = scrutin.deputyVotes.filter((v) => knownDeputyIds.has(v.deputyId))
+    skippedVotes += scrutin.deputyVotes.length - validVotes.length
+
+    if (validVotes.length > 0) {
+      // Insert in chunks to avoid parameter limits
+      for (let i = 0; i < validVotes.length; i += CHUNK_SIZE) {
+        const chunk = validVotes.slice(i, i + CHUNK_SIZE)
+        await db
+          .insert(deputyVotes)
+          .values(
+            chunk.map((v) => ({
+              scrutinId: scrutin.id,
+              deputyId: v.deputyId,
+              position: v.position,
+            })),
+          )
+          .onConflictDoNothing()
+        upsertedVotes += chunk.length
+      }
     }
   }
 
+  if (skippedVotes > 0) {
+    logger.info(JOB, `Skipped ${skippedVotes} votes for unknown deputies (run sync-deputies first)`)
+  }
   logger.info(JOB, `Upserted ${upsertedScrutins} scrutins, ${upsertedVotes} deputy votes`)
 }

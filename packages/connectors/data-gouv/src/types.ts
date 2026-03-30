@@ -21,11 +21,23 @@ export interface DataGouvResource {
   mime: string | null
 }
 
-/** DECP (Données Essentielles de la Commande Publique) row */
+/** DECP (Données Essentielles de la Commande Publique) row
+ *
+ * 2026+ monthly files: acheteur has only an SIRET id (no nom).
+ * titulaires is an array of { titulaire: { id, typeIdentifiant } } wrapper objects
+ * (no flat structure, no denominationSociale).
+ * Legacy / annual files may use the flat shape with denominationSociale.
+ */
 export interface DecpContract {
   id: string
-  acheteur: { id: string; nom: string }
-  titulaires: Array<{ id: string; typeIdentifiant: string; denominationSociale: string }>
+  acheteur: { id: string; nom?: string }
+  titulaires: Array<{
+    id?: string
+    typeIdentifiant?: string
+    denominationSociale?: string
+    // 2026+ nested shape
+    titulaire?: { id: string; typeIdentifiant?: string; denominationSociale?: string }
+  }>
   montant: number
   nature: string
   procedure: string

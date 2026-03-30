@@ -1,4 +1,4 @@
-import { bigint, date, index, jsonb, pgTable, timestamp, varchar } from 'drizzle-orm/pg-core'
+import { date, decimal, index, jsonb, pgTable, timestamp, varchar } from 'drizzle-orm/pg-core'
 
 export const procurementContracts = pgTable(
   'procurement_contracts',
@@ -11,7 +11,7 @@ export const procurementContracts = pgTable(
     // Supplier (titulaire)
     supplierName: varchar('supplier_name', { length: 400 }),
     supplierSiret: varchar('supplier_siret', { length: 14 }),
-    amount: bigint('amount', { mode: 'number' }),
+    amount: decimal('amount', { precision: 20, scale: 2 }),
     // works | services | supplies
     type: varchar('type', { length: 50 }),
     // open | restricted | negotiated | etc.

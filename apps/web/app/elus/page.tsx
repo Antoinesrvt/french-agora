@@ -1,33 +1,52 @@
-import { Chip } from '@/components/heroui'
+import { Chip, Button } from '@/components/heroui'
 import { EmbedShell } from '@agora/ui'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { PageContent } from '@/components/ui/PageContent'
 import { StatCard } from '@/components/ui/StatCard'
 import { SearchInput } from '@/components/ui/SearchInput'
 import { ElusTable } from './ElusTable'
-import { getDeputies, getGroupStats } from '@/lib/queries/deputies'
+import { getDeputies, getDeputyCount, getGroupStats } from '@/lib/queries/deputies'
+import { LayoutGrid } from 'lucide-react'
+
+const PAGE_SIZE = 50
 
 interface PageProps {
-  searchParams: Promise<{ embed?: string; groupe?: string; q?: string }>
+  searchParams: Promise<{ embed?: string; groupe?: string; q?: string; page?: string }>
 }
 
 export default async function ElusPage({ searchParams }: PageProps) {
-  const { groupe, q } = await searchParams
+  const { embed, groupe, q, page: pageParam } = await searchParams
+  const isEmbed = embed === 'true'
+  const page = Math.max(1, parseInt(pageParam ?? '1', 10) || 1)
+  const offset = (page - 1) * PAGE_SIZE
 
-  const [deputies, groups] = await Promise.all([
-    getDeputies({ groupSlug: groupe ?? undefined, search: q ?? undefined }),
+  const [deputies, totalCount, groups] = await Promise.all([
+    getDeputies({ groupSlug: groupe ?? undefined, search: q ?? undefined, limit: PAGE_SIZE, offset }),
+    getDeputyCount({ groupSlug: groupe ?? undefined, search: q ?? undefined }),
     getGroupStats(),
   ])
+  const totalPages = Math.ceil(totalCount / PAGE_SIZE)
 
   const activeGroups = groups.filter((g) => g.isActive && g.deputyCount > 0)
   const totalDeputies = groups.reduce((a, g) => a + (g.isActive ? g.deputyCount : 0), 0)
 
   return (
-    <EmbedShell title="Transparence des élus" source="HATVP + data.assemblee-nationale.fr">
+    <EmbedShell naked={isEmbed} title="Transparence des élus" source="HATVP + data.assemblee-nationale.fr">
       <PageHeader
         title="Transparence des élus"
         description="Patrimoine, votes, intérêts déclarés — croisement HATVP × AN"
         source="HATVP + data.assemblee-nationale.fr"
+        actions={
+          <Button
+            as="a"
+            href="/hemicycle"
+            size="sm"
+            variant="flat"
+            startContent={<LayoutGrid size={14} />}
+          >
+            Vue hémicycle
+          </Button>
+        }
       />
 
       <PageContent className="flex flex-col gap-6">
@@ -71,11 +90,11 @@ export default async function ElusPage({ searchParams }: PageProps) {
         <div className="flex flex-col gap-2">
           {(q || groupe) && (
             <p className="text-xs text-default-400">
-              {deputies.length.toLocaleString('fr-FR')} résultat{deputies.length !== 1 ? 's' : ''}
+              {totalCount.toLocaleString('fr-FR')} résultat{totalCount !== 1 ? 's' : ''}
               {q && <> pour «&nbsp;<span className="font-medium text-default-600">{q}</span>&nbsp;»</>}
             </p>
           )}
-          <ElusTable deputies={deputies} />
+          <ElusTable deputies={deputies} page={page} totalPages={totalPages} />
         </div>
       </PageContent>
     </EmbedShell>

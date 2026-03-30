@@ -1,4 +1,6 @@
 export { createDataGouvClient, createDataGouvStaticClient } from './client'
 export { getDecpResourceUrl, fetchProcurementPage } from './endpoints/procurement'
 export { getBudgetResourceUrl, fetchBudget } from './endpoints/budget'
+export { lookupEntreprise, nafSectionLabel, categorieSizeLabel } from './endpoints/entreprises'
+export type { EntrepriseResult } from './endpoints/entreprises'
 export type * from './types'

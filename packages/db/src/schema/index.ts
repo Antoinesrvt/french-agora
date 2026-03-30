@@ -1,3 +1,4 @@
+export * from './sync'
 export * from './groups'
 export * from './deputies'
 export * from './votes'

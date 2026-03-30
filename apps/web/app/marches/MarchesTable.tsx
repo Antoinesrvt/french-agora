@@ -1,13 +1,13 @@
 'use client'
 
-import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow } from '@/components/heroui'
+import { Table, TableBody, TableCell, TableColumn, TableHeader, TableRow, Chip } from '@/components/heroui'
 
 interface Contract {
   id: string
   description: string | null
   buyerName: string
   supplierName: string | null
-  amount: number | null
+  amount: string | number | null
 }
 
 function formatAmount(n: number | null | undefined): string {
@@ -30,6 +30,7 @@ export function MarchesTable({ contracts }: { contracts: Contract[] }) {
         <TableColumn>Acheteur</TableColumn>
         <TableColumn>Titulaire</TableColumn>
         <TableColumn>Montant</TableColumn>
+        <TableColumn>Voir</TableColumn>
       </TableHeader>
       <TableBody emptyContent="Aucun marché trouvé">
         {contracts.map((c) => (
@@ -45,6 +46,18 @@ export function MarchesTable({ contracts }: { contracts: Contract[] }) {
             </TableCell>
             <TableCell>
               <span className="text-xs font-medium">{formatAmount(Number(c.amount))}</span>
+            </TableCell>
+            <TableCell>
+              <Chip
+                as="a"
+                href={`/marches/${encodeURIComponent(c.id)}`}
+                size="sm"
+                variant="flat"
+                color="primary"
+                className="cursor-pointer text-xs"
+              >
+                →
+              </Chip>
             </TableCell>
           </TableRow>
         ))}

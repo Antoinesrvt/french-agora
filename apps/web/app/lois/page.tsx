@@ -6,11 +6,13 @@ import { EmptyState } from '@/components/ui/EmptyState'
 import { SearchInput } from '@/components/ui/SearchInput'
 import { FilterSelect } from '@/components/ui/FilterSelect'
 import { LoisTable } from './LoisTable'
-import { getLaws, getLawStatusCounts } from '@/lib/queries/laws'
+import { getLaws, getLawCount, getLawStatusCounts } from '@/lib/queries/laws'
 import { ScrollText } from 'lucide-react'
 
+const PAGE_SIZE = 50
+
 interface PageProps {
-  searchParams: Promise<{ embed?: string; status?: string; search?: string }>
+  searchParams: Promise<{ embed?: string; status?: string; search?: string; page?: string }>
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -21,11 +23,15 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default async function LoisPage({ searchParams }: PageProps) {
   const params = await searchParams
+  const page = Math.max(1, parseInt(params.page ?? '1', 10) || 1)
+  const offset = (page - 1) * PAGE_SIZE
 
-  const [laws, statusCounts] = await Promise.all([
-    getLaws({ status: params.status, search: params.search, limit: 100 }),
+  const [laws, totalCount, statusCounts] = await Promise.all([
+    getLaws({ status: params.status, search: params.search, limit: PAGE_SIZE, offset }),
+    getLawCount({ status: params.status, search: params.search }),
     getLawStatusCounts(),
   ])
+  const totalPages = Math.ceil(totalCount / PAGE_SIZE)
   const totalPromulgated = Number(statusCounts.find((s) => s.status === 'promulgated')?.count ?? 0)
   const totalRejected = Number(statusCounts.find((s) => s.status === 'rejected')?.count ?? 0)
   const totalInProgress = statusCounts
@@ -80,7 +86,7 @@ export default async function LoisPage({ searchParams }: PageProps) {
               {params.status && <> · filtre : <span className="font-medium text-default-600">{STATUS_LABEL[params.status] ?? params.status}</span></>}
             </p>
           )}
-          <LoisTable laws={laws} />
+          <LoisTable laws={laws} page={page} totalPages={totalPages} />
         </div>
       </PageContent>
     </EmbedShell>

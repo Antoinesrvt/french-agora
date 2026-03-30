@@ -1,5 +1,5 @@
 import { db, scrutins, deputyVotes, deputies, parliamentaryGroups } from '@agora/db'
-import { eq, desc, sql, count } from 'drizzle-orm'
+import { eq, desc, sql, count, ilike } from 'drizzle-orm'
 
 export type ScrutinSummary = Awaited<ReturnType<typeof getScrutins>>[number]
 export type ScrutinDetail = Awaited<ReturnType<typeof getScrutinById>>
@@ -67,6 +67,46 @@ export async function getScrutinDeputyVotes(scrutinId: string) {
     .innerJoin(deputies, eq(deputyVotes.deputyId, deputies.id))
     .leftJoin(parliamentaryGroups, eq(deputies.groupId, parliamentaryGroups.id))
     .where(eq(deputyVotes.scrutinId, scrutinId))
+}
+
+/** Returns scrutins linked to a law (by lawId or title keyword match) */
+export async function getScrutinsForLaw(lawId: string, lawTitle: string, limit = 10) {
+  // First try exact lawId match
+  const byId = await db
+    .select({
+      id: scrutins.id,
+      date: scrutins.date,
+      title: scrutins.title,
+      result: scrutins.result,
+      forCount: scrutins.forCount,
+      againstCount: scrutins.againstCount,
+      abstentionCount: scrutins.abstentionCount,
+    })
+    .from(scrutins)
+    .where(eq(scrutins.lawId, lawId))
+    .orderBy(desc(scrutins.date))
+    .limit(limit)
+
+  if (byId.length > 0) return byId
+
+  // Fallback: match by significant words in title (first 40 chars)
+  const keyword = lawTitle.slice(0, 40).replace(/[^a-zA-ZÀ-ÿ0-9 ]/g, '').trim()
+  if (!keyword) return []
+
+  return db
+    .select({
+      id: scrutins.id,
+      date: scrutins.date,
+      title: scrutins.title,
+      result: scrutins.result,
+      forCount: scrutins.forCount,
+      againstCount: scrutins.againstCount,
+      abstentionCount: scrutins.abstentionCount,
+    })
+    .from(scrutins)
+    .where(ilike(scrutins.title, `%${keyword.slice(0, 30)}%`))
+    .orderBy(desc(scrutins.date))
+    .limit(limit)
 }
 
 /** Returns a deputy's recent vote history */

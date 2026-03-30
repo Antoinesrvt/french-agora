@@ -21,7 +21,7 @@ function getNumber(val: unknown): number {
 
 /**
  * Fetches all scrutins by downloading the AN bulk ZIP export.
- * The ZIP contains one JSON file per scrutin in json/scrutin/.
+ * The ZIP contains one JSON file per scrutin directly under json/.
  * Pass `since` to only return scrutins after a given ISO date string.
  */
 export async function fetchScrutins(
@@ -34,7 +34,8 @@ export async function fetchScrutins(
 
   const scrutins: NormalizedScrutin[] = []
   for (const entry of zip.getEntries()) {
-    if (!entry.entryName.startsWith('json/scrutin/') || !entry.entryName.endsWith('.json')) continue
+    // Entries are json/VTANR5L17VXXXX.json (not json/scrutin/…)
+    if (!entry.entryName.startsWith('json/') || !entry.entryName.endsWith('.json')) continue
     try {
       const content = entry.getData().toString('utf8')
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -53,12 +54,13 @@ export async function fetchScrutins(
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function normalizeScrutin(raw: any): NormalizedScrutin {
-  const synth = raw.syntheseVote ?? {}
+  // Aggregate counts are in syntheseVote.decompte (not syntheseVote.pour etc.)
+  const decompte = raw.syntheseVote?.decompte ?? {}
   const sortCode = getText(raw.sort?.code) || getText(raw.sort?.libelle) || ''
   const result =
-    sortCode.toLowerCase().includes('adopt') || sortCode.toLowerCase() === 'adopté'
+    sortCode.toLowerCase().includes('adopt')
       ? 'adopted'
-      : sortCode.toLowerCase().includes('rejet') || sortCode.toLowerCase() === 'rejeté'
+      : sortCode.toLowerCase().includes('rejet')
         ? 'rejected'
         : 'unknown'
 
@@ -67,15 +69,20 @@ function normalizeScrutin(raw: any): NormalizedScrutin {
     date: getText(raw.dateScrutin),
     title: getText(raw.titre) || getText(raw.title) || '',
     result,
-    forCount: getNumber(synth.pour?.nombre ?? synth.pour?.nombrePour),
-    againstCount: getNumber(synth.contre?.nombre ?? synth.contre?.nombreContre),
-    abstentionCount: getNumber(synth.abstentions?.nombre ?? synth.abstentions?.nombreAbstentions),
-    missingCount: getNumber(synth.nonVotants?.nombre),
+    forCount: getNumber(decompte.pour),
+    againstCount: getNumber(decompte.contre),
+    abstentionCount: getNumber(decompte.abstentions),
+    missingCount: getNumber(decompte.nonVotants),
     deputyVotes: extractDeputyVotes(raw),
     rawData: raw as AnScrutin,
   }
 }
 
+/**
+ * Actual structure:
+ *   ventilationVotes.organe[] → organe.groupes.groupe[] → groupe.vote.decompteNominatif
+ *     → pours.votant[], contres.votant[], abstentions.votant[], nonVotants.votant[]
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function extractDeputyVotes(raw: any): NormalizedScrutin['deputyVotes'] {
   const votes: NormalizedScrutin['deputyVotes'] = []
@@ -84,19 +91,26 @@ function extractDeputyVotes(raw: any): NormalizedScrutin['deputyVotes'] {
 
   const organeList = Array.isArray(organes) ? organes : [organes]
   for (const organe of organeList) {
-    const gv = organe.groupVote
-    if (!gv) continue
-    for (const votant of toList(gv.pour?.votant)) {
-      votes.push({ deputyId: getText(votant.acteurRef), position: 'for' })
-    }
-    for (const votant of toList(gv.contre?.votant)) {
-      votes.push({ deputyId: getText(votant.acteurRef), position: 'against' })
-    }
-    for (const votant of toList(gv.abstentions?.votant)) {
-      votes.push({ deputyId: getText(votant.acteurRef), position: 'abstention' })
-    }
-    for (const votant of toList(gv.nonVotants?.votant)) {
-      votes.push({ deputyId: getText(votant.acteurRef), position: 'missing' })
+    const groupes = organe.groupes?.groupe
+    if (!groupes) continue
+    const groupeList = Array.isArray(groupes) ? groupes : [groupes]
+
+    for (const groupe of groupeList) {
+      const nominatif = groupe.vote?.decompteNominatif
+      if (!nominatif) continue
+
+      for (const votant of toList(nominatif.pours?.votant)) {
+        votes.push({ deputyId: getText(votant.acteurRef), position: 'for' })
+      }
+      for (const votant of toList(nominatif.contres?.votant)) {
+        votes.push({ deputyId: getText(votant.acteurRef), position: 'against' })
+      }
+      for (const votant of toList(nominatif.abstentions?.votant)) {
+        votes.push({ deputyId: getText(votant.acteurRef), position: 'abstention' })
+      }
+      for (const votant of toList(nominatif.nonVotants?.votant)) {
+        votes.push({ deputyId: getText(votant.acteurRef), position: 'missing' })
+      }
     }
   }
   return votes.filter((v) => v.deputyId)

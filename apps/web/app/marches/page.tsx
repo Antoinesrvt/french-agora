@@ -6,7 +6,17 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { PageContent } from '@/components/ui/PageContent'
 import { StatCard } from '@/components/ui/StatCard'
 import { ProcurementBar } from '@/components/charts/ProcurementBar'
-import { getProcurementContracts, getTopSuppliers, getProcurementByRegion } from '@/lib/queries/procurement'
+import { BuyersBar } from '@/components/charts/BuyersBar'
+import { ProcurementTimeline } from '@/components/charts/ProcurementTimeline'
+import { ContractTypeDonut } from '@/components/charts/ContractTypeDonut'
+import {
+  getProcurementContracts,
+  getTopSuppliers,
+  getProcurementByRegion,
+  getContractsByMonth,
+  getContractTypeBreakdown,
+  getTopBuyers,
+} from '@/lib/queries/procurement'
 
 interface PageProps {
   searchParams: Promise<{ embed?: string; region?: string; acheteur?: string }>
@@ -36,20 +46,23 @@ function formatAmount(n: number | null | undefined): string {
 }
 
 export default async function MarchesPage({ searchParams }: PageProps) {
-  const { region, acheteur } = await searchParams
-  
+  const { embed, region, acheteur } = await searchParams
+  const isEmbed = embed === 'true'
 
-  const [contracts, topSuppliers, byRegion] = await Promise.all([
+  const [contracts, topSuppliers, byRegion, byMonth, byType, topBuyers] = await Promise.all([
     getProcurementContracts({ region: region ?? undefined, buyerName: acheteur ?? undefined, limit: 50 }),
     getTopSuppliers({ region: region ?? undefined, limit: 20 }),
     getProcurementByRegion(),
+    getContractsByMonth({ region: region ?? undefined }),
+    getContractTypeBreakdown({ region: region ?? undefined }),
+    getTopBuyers({ region: region ?? undefined, limit: 20 }),
   ])
 
   const totalAmount = contracts.reduce((acc, c) => acc + Number(c.amount ?? 0), 0)
   const avgAmount = contracts.length > 0 ? totalAmount / contracts.length : 0
 
   return (
-    <EmbedShell title="Marchés publics" source="DECP — data.gouv.fr">
+    <EmbedShell naked={isEmbed} title="Marchés publics" source="DECP — data.gouv.fr">
       <PageHeader
         title="Marchés publics"
         description="Contrats publics > 25 000 € — données DECP (Direction des affaires juridiques)"
@@ -74,11 +87,38 @@ export default async function MarchesPage({ searchParams }: PageProps) {
           className="w-56"
         />
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Timeline — full width */}
+        <Card shadow="none" className="border border-divider">
+          <CardBody className="gap-4 p-6">
+            <p className="text-xs font-medium uppercase tracking-widest text-default-400">
+              Marchés attribués par mois (24 derniers mois)
+            </p>
+            <div className="h-[280px] w-full">
+              <ProcurementTimeline data={byMonth.map((d) => ({ month: d.month, count: Number(d.count), totalAmount: Number(d.totalAmount) }))} />
+            </div>
+          </CardBody>
+        </Card>
+
+        {/* 3-column row: type donut | top suppliers | top buyers */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          {/* Contract type donut */}
+          <Card shadow="none" className="border border-divider">
+            <CardBody className="gap-4 p-6">
+              <p className="text-xs font-medium uppercase tracking-widest text-default-400">
+                Répartition par type de marché
+              </p>
+              <div className="h-[360px] w-full">
+                <ContractTypeDonut data={byType.map((d) => ({ type: d.type, count: Number(d.count), totalAmount: Number(d.totalAmount) }))} />
+              </div>
+            </CardBody>
+          </Card>
+
           {/* Top suppliers bar */}
           <Card shadow="none" className="border border-divider">
             <CardBody className="gap-4 p-6">
-              <p className="text-xs font-medium uppercase tracking-widest text-default-400">Top 20 fournisseurs par montant</p>
+              <p className="text-xs font-medium uppercase tracking-widest text-default-400">
+                Top 20 fournisseurs par montant
+              </p>
               <div className="h-[480px] w-full">
                 {topSuppliers.length > 0 ? (
                   <ProcurementBar data={topSuppliers} />
@@ -91,14 +131,32 @@ export default async function MarchesPage({ searchParams }: PageProps) {
             </CardBody>
           </Card>
 
-          {/* Contracts table */}
+          {/* Top buyers bar */}
           <Card shadow="none" className="border border-divider">
-            <CardBody className="gap-3 p-6">
-              <p className="text-xs font-medium uppercase tracking-widest text-default-400">Derniers contrats</p>
-              <MarchesTable contracts={contracts.slice(0, 20)} />
+            <CardBody className="gap-4 p-6">
+              <p className="text-xs font-medium uppercase tracking-widest text-default-400">
+                Top 20 acheteurs par montant
+              </p>
+              <div className="h-[480px] w-full">
+                {topBuyers.length > 0 ? (
+                  <BuyersBar data={topBuyers} />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-sm text-default-400">
+                    Aucune donnée disponible
+                  </div>
+                )}
+              </div>
             </CardBody>
           </Card>
         </div>
+
+        {/* Contracts table */}
+        <Card shadow="none" className="border border-divider">
+          <CardBody className="gap-3 p-6">
+            <p className="text-xs font-medium uppercase tracking-widest text-default-400">Derniers contrats</p>
+            <MarchesTable contracts={contracts.slice(0, 50)} />
+          </CardBody>
+        </Card>
       </PageContent>
     </EmbedShell>
   )

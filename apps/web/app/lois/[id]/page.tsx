@@ -5,10 +5,22 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { PageContent } from '@/components/ui/PageContent'
 import { LawTimeline } from '@/components/charts/LawTimeline'
 import { getLawById } from '@/lib/queries/laws'
+import { getScrutinsForLaw } from '@/lib/queries/votes'
 
 interface PageProps {
   params: Promise<{ id: string }>
   searchParams: Promise<{ embed?: string }>
+}
+
+const RESULT_LABEL: Record<string, string> = {
+  adopted: 'Adoptée',
+  rejected: 'Rejetée',
+  unknown: 'Indéterminé',
+}
+const RESULT_COLOR: Record<string, 'success' | 'danger' | 'default'> = {
+  adopted: 'success',
+  rejected: 'danger',
+  unknown: 'default',
 }
 
 export default async function LawDetailPage({ params, searchParams }: PageProps) {
@@ -17,6 +29,8 @@ export default async function LawDetailPage({ params, searchParams }: PageProps)
 
   const law = await getLawById(id)
   if (!law) notFound()
+
+  const relatedScrutins = await getScrutinsForLaw(id, law.title)
 
   return (
     <EmbedShell title={law.title} source="AN + Sénat + Legifrance">
@@ -87,6 +101,52 @@ export default async function LawDetailPage({ params, searchParams }: PageProps)
               </div>
             </CardBody>
           </Card>
+
+          {/* Related scrutins (votes) */}
+          {relatedScrutins.length > 0 && (
+            <Card shadow="none" className="col-span-1 border border-divider lg:col-span-3">
+              <CardBody className="gap-4 p-6">
+                <p className="text-xs font-medium uppercase tracking-widest text-default-400">
+                  Votes nominatifs associés
+                </p>
+                <div className="flex flex-col gap-2">
+                  {relatedScrutins.map((s) => (
+                    <div key={s.id} className="flex items-center justify-between gap-3 rounded-lg border border-divider p-3">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-foreground line-clamp-1">{s.title}</p>
+                        <p className="text-xs text-default-500 mt-0.5">
+                          {new Date(s.date).toLocaleDateString('fr-FR')}
+                          {' · '}
+                          <span className="text-success">{s.forCount} pour</span>
+                          {' · '}
+                          <span className="text-danger">{s.againstCount} contre</span>
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Chip
+                          size="sm"
+                          variant="flat"
+                          color={RESULT_COLOR[s.result] ?? 'default'}
+                        >
+                          {RESULT_LABEL[s.result] ?? s.result}
+                        </Chip>
+                        <Chip
+                          as="a"
+                          href={`/hemicycle?scrutin_id=${s.id}`}
+                          size="sm"
+                          variant="flat"
+                          color="primary"
+                          className="cursor-pointer"
+                        >
+                          Hémicycle
+                        </Chip>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardBody>
+            </Card>
+          )}
         </div>
       </PageContent>
     </EmbedShell>

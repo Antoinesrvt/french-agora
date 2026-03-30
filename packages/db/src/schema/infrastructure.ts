@@ -1,5 +1,4 @@
 import {
-  bigint,
   date,
   decimal,
   index,
@@ -24,8 +23,8 @@ export const infrastructureProjects = pgTable(
     commune: varchar('commune', { length: 200 }),
     lat: decimal('lat', { precision: 10, scale: 7 }),
     lng: decimal('lng', { precision: 10, scale: 7 }),
-    budgetAllocated: bigint('budget_allocated', { mode: 'number' }),
-    budgetSpent: bigint('budget_spent', { mode: 'number' }),
+    budgetAllocated: decimal('budget_allocated', { precision: 20, scale: 2 }),
+    budgetSpent: decimal('budget_spent', { precision: 20, scale: 2 }),
     startDate: date('start_date'),
     endDate: date('end_date'),
     // [{name, amount, type: state|region|eu|other}]

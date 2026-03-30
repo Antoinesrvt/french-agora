@@ -38,6 +38,19 @@ export async function getLawById(id: string) {
   return { ...law, stages }
 }
 
+export async function getLawCount(options: { status?: string; search?: string } = {}): Promise<number> {
+  const result = await db
+    .select({ count: sql<number>`COUNT(*)` })
+    .from(laws)
+    .where(
+      and(
+        options.status ? eq(laws.status, options.status) : undefined,
+        options.search ? ilike(laws.title, `%${options.search}%`) : undefined,
+      ),
+    )
+  return Number(result[0]?.count ?? 0)
+}
+
 export async function getLawStatusCounts() {
   return db
     .select({

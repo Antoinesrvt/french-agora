@@ -3,11 +3,18 @@ import { EmbedShell } from '@agora/ui'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { PageContent } from '@/components/ui/PageContent'
 import { StatCard } from '@/components/ui/StatCard'
-import { BudgetTreemap } from '@/components/charts/BudgetTreemap'
-import { getBudgetByMinistry, getAvailableBudgetYears } from '@/lib/queries/budget'
+import { BudgetTreemapClient } from '@/components/charts/BudgetTreemapClient'
+import { BudgetProgramBar } from '@/components/charts/BudgetProgramBar'
+import { BudgetSankey } from '@/components/charts/BudgetSankey'
+import {
+  getBudgetByMinistry,
+  getAvailableBudgetYears,
+  getBudgetByMinistryAndProgram,
+  getBudgetSankeyData,
+} from '@/lib/queries/budget'
 
 interface PageProps {
-  searchParams: Promise<{ embed?: string; annee?: string }>
+  searchParams: Promise<{ embed?: string; annee?: string; ministry?: string }>
 }
 
 function sumBudget(data: Awaited<ReturnType<typeof getBudgetByMinistry>>) {
@@ -22,8 +29,8 @@ function formatMd(v: number): string {
 }
 
 export default async function BudgetPage({ searchParams }: PageProps) {
-  const { annee } = await searchParams
-  
+  const { embed, annee, ministry } = await searchParams
+  const isEmbed = embed === 'true'
 
   const availableYears = await getAvailableBudgetYears()
   const currentYear = annee ?? String(availableYears[0] ?? new Date().getFullYear())
@@ -35,8 +42,16 @@ export default async function BudgetPage({ searchParams }: PageProps) {
   const executionRate = totalAllocated > 0 ? (totalExecuted / totalAllocated) * 100 : 0
   const ministryCount = data.length
 
+  // Drill-down: program breakdown for selected ministry
+  const programData = ministry
+    ? await getBudgetByMinistryAndProgram(Number(currentYear), ministry)
+    : []
+
+  // Sankey data
+  const sankeyData = await getBudgetSankeyData(Number(currentYear))
+
   return (
-    <EmbedShell title={`Budget de l'État ${currentYear}`} source="data.gouv.fr / DGFIP">
+    <EmbedShell naked={isEmbed} title={`Budget de l'État ${currentYear}`} source="data.gouv.fr / DGFIP">
       <PageHeader
         title={`Budget de l'État — ${currentYear}`}
         description="Crédits de paiement par ministère — prévu vs exécuté"
@@ -74,20 +89,80 @@ export default async function BudgetPage({ searchParams }: PageProps) {
           <StatCard label="Ministères" value={String(ministryCount)} />
         </div>
 
-        {/* Treemap */}
+        {/* Treemap — clickable */}
         <Card shadow="none" className="border border-divider">
           <CardBody className="gap-4 p-6">
             <p className="text-xs font-medium uppercase tracking-widest text-default-400">
               Répartition par ministère — crédits de paiement prévu
             </p>
+            {ministry && (
+              <div className="flex items-center gap-2">
+                <Chip
+                  size="sm"
+                  color="primary"
+                  variant="flat"
+                  onClose={undefined}
+                >
+                  {ministry}
+                </Chip>
+                <a
+                  href={`?annee=${currentYear}`}
+                  className="text-xs text-default-400 underline hover:text-default-600"
+                >
+                  Effacer la sélection
+                </a>
+              </div>
+            )}
             <div className="h-[500px] w-full">
               {data.length > 0 ? (
-                <BudgetTreemap data={data} />
+                <BudgetTreemapClient data={data} selectedMinistry={ministry} />
               ) : (
                 <div className="flex h-full items-center justify-center text-sm text-default-400">
                   Aucune donnée budgétaire disponible pour {currentYear}
                 </div>
               )}
+            </div>
+            <p className="text-xs text-default-400">
+              Cliquez sur un ministère pour afficher la répartition par programme.
+            </p>
+          </CardBody>
+        </Card>
+
+        {/* Program breakdown for selected ministry */}
+        {ministry && programData.length > 0 && (
+          <Card shadow="none" className="border border-divider">
+            <CardBody className="gap-4 p-6">
+              <p className="text-xs font-medium uppercase tracking-widest text-default-400">
+                Programmes — {ministry}
+              </p>
+              <BudgetProgramBar
+                data={programData.map((p) => ({
+                  program: p.program ?? 'Programme inconnu',
+                  allocatedCp: Number(p.allocatedCp ?? 0),
+                }))}
+              />
+            </CardBody>
+          </Card>
+        )}
+
+        {/* Sankey flow diagram */}
+        <Card shadow="none" className="border border-divider">
+          <CardBody className="gap-4 p-6">
+            <div className="flex flex-col gap-1">
+              <p className="text-xs font-medium uppercase tracking-widest text-default-400">
+                Flux budgétaires — des allocations aux dépenses publiques
+              </p>
+              <p className="text-xs text-default-400">
+                Estimation des flux entre ministères, domaines d'investissement et canaux de dépense
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Chip size="sm" color="warning" variant="flat">
+                Carte heuristique — les flux domaine→dépense sont estimés par catégorie
+              </Chip>
+            </div>
+            <div className="h-[500px] w-full">
+              <BudgetSankey nodes={sankeyData.nodes} links={sankeyData.links} />
             </div>
           </CardBody>
         </Card>

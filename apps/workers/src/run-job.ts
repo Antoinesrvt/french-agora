@@ -10,6 +10,7 @@ import { syncHatvp } from './jobs/sync-hatvp'
 import { syncBudget } from './jobs/sync-budget'
 import { syncProcurement } from './jobs/sync-procurement'
 import { syncInfrastructure } from './jobs/sync-infrastructure'
+import { runWithLogging } from './sync-logger'
 
 const JOBS: Record<string, () => Promise<void>> = {
   groups: syncGroups,
@@ -46,7 +47,7 @@ if (!fn) {
   process.exit(1)
 }
 
-fn()
+runWithLogging(jobName, fn)
   .then(() => process.exit(0))
   .catch((err: unknown) => {
     console.error('Job failed:', err instanceof Error ? err.message : String(err))
