@@ -1,4 +1,4 @@
-import { fetchAllDeclarations } from '@agora/connector-hatvp'
+import { fetchAllDeclarations, createHatvpClient } from '@agora/connector-hatvp'
 import { db, hatvpDeclarations } from '@agora/db'
 import { sql } from 'drizzle-orm'
 import { logger } from '../logger'
@@ -8,8 +8,9 @@ const JOB = 'sync-hatvp'
 export async function syncHatvp(): Promise<void> {
   logger.info(JOB, 'Starting HATVP declarations sync')
 
-  const declarations = await fetchAllDeclarations()
-  logger.info(JOB, `Fetched ${declarations.length} declarations from HATVP`)
+  const hatvpClient = createHatvpClient()
+  const declarations = await fetchAllDeclarations(hatvpClient)
+  logger.info(JOB, `Fetched ${declarations.length} declarations from HATVP (with interests enrichment)`)
 
   let upserted = 0
   let skipped = 0

@@ -16,6 +16,7 @@ import { TricolorBar } from '@agora/ui'
 import { ExternalLink, Settings } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { GlobalSearch } from './GlobalSearch'
 
 const NAV_ITEMS = [
   { href: '/circonscription', label: 'Ma Circo' },
@@ -84,6 +85,7 @@ export function Nav() {
 
       {/* Actions */}
       <NavbarContent justify="end" className="gap-1">
+        <GlobalSearch />
         <Button
           as="a"
           href="/admin"

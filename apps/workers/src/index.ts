@@ -7,6 +7,7 @@ import { syncHatvp } from './jobs/sync-hatvp'
 import { syncBudget } from './jobs/sync-budget'
 import { syncProcurement } from './jobs/sync-procurement'
 import { syncInfrastructure } from './jobs/sync-infrastructure'
+import { syncInfrastructureDgcl } from './jobs/sync-infrastructure-dgcl'
 import { logger } from './logger'
 
 const env = (key: string, fallback: string) => process.env[key] ?? fallback
@@ -66,9 +67,16 @@ startScheduler([
   },
   {
     name: 'sync-infrastructure',
-    // Monthly on the 1st — infrastructure projects change slowly
+    // Monthly on the 1st — France Relance historical data (2020-2022)
     schedule: env('SYNC_INFRASTRUCTURE_CRON', '0 7 1 * *'),
     fn: syncInfrastructure,
+    runOnStart: false,
+  },
+  {
+    name: 'sync-infrastructure-dgcl',
+    // Weekly on Sunday — DGCL DETR/DSIL data updated annually, weekly check is fine
+    schedule: env('SYNC_INFRASTRUCTURE_DGCL_CRON', '0 8 * * 0'),
+    fn: syncInfrastructureDgcl,
     runOnStart: true,
   },
 ])

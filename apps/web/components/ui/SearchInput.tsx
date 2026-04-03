@@ -39,7 +39,7 @@ export function SearchInput({ param = 'q', placeholder = 'Rechercher…', classN
     const next = e.target.value
     setValue(next)
     if (debounceRef.current) clearTimeout(debounceRef.current)
-    debounceRef.current = setTimeout(() => push(next), 300)
+    debounceRef.current = setTimeout(() => push(next), 250)
   }
 
   function clear() {

@@ -1,6 +1,6 @@
 'use client'
 
-import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recharts'
+import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend, Label } from 'recharts'
 import { PALETTE } from '@agora/ui'
 
 interface TypeStat {
@@ -46,6 +46,7 @@ interface TooltipPayload {
     type: string | null
     totalAmount: number
     count: number
+    pct: number
   }
 }
 
@@ -60,14 +61,47 @@ function CustomTooltip({ active, payload }: CustomTooltipProps) {
   if (!d) return null
   return (
     <div className="rounded-lg border border-divider bg-surface px-3 py-2 text-xs shadow-md">
-      <p className="font-semibold text-foreground">{typeLabel(d.type)}</p>
+      <p className="font-semibold text-foreground mb-1">{typeLabel(d.type)}</p>
       <p className="text-default-500">
-        Marchés : <span className="font-bold text-foreground">{Number(d.count).toLocaleString('fr-FR')}</span>
+        Marchés :{' '}
+        <span className="font-bold text-foreground">{Number(d.count).toLocaleString('fr-FR')}</span>
+        <span className="ml-1 text-default-400">({d.pct.toFixed(1)} %)</span>
       </p>
       <p className="text-default-500">
         Montant : <span className="font-bold text-foreground">{formatM(Number(d.totalAmount))}</span>
       </p>
     </div>
+  )
+}
+
+interface CenterLabelProps {
+  viewBox?: { cx: number; cy: number }
+  total: number
+}
+
+function CenterLabel({ viewBox, total }: CenterLabelProps) {
+  const { cx = 0, cy = 0 } = viewBox ?? {}
+  return (
+    <>
+      <text
+        x={cx}
+        y={cy - 6}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        style={{ fontSize: 22, fontWeight: 700, fill: PALETTE.textPrimary }}
+      >
+        {total.toLocaleString('fr-FR')}
+      </text>
+      <text
+        x={cx}
+        y={cy + 16}
+        textAnchor="middle"
+        dominantBaseline="middle"
+        style={{ fontSize: 11, fill: 'var(--heroui-default-500, #888)' }}
+      >
+        marchés
+      </text>
+    </>
   )
 }
 
@@ -84,12 +118,15 @@ export function ContractTypeDonut({ data }: ContractTypeDonutProps) {
     )
   }
 
+  const totalContracts = data.reduce((sum, d) => sum + Number(d.count), 0)
+
   const chartData = data.map((d) => ({
     ...d,
     name: typeLabel(d.type),
     value: Number(d.count),
     totalAmount: Number(d.totalAmount),
     color: TYPE_COLORS[d.type ?? 'default'] ?? PALETTE.textMuted,
+    pct: totalContracts > 0 ? (Number(d.count) / totalContracts) * 100 : 0,
   }))
 
   return (
@@ -105,16 +142,25 @@ export function ContractTypeDonut({ data }: ContractTypeDonutProps) {
           outerRadius="75%"
           paddingAngle={2}
           strokeWidth={0}
+          isAnimationActive={false}
         >
           {chartData.map((entry, index) => (
             <Cell key={index} fill={entry.color} />
           ))}
+          <Label
+            position="center"
+            content={<CenterLabel total={totalContracts} />}
+          />
         </Pie>
         <Tooltip content={<CustomTooltip />} />
         <Legend
           iconType="circle"
           iconSize={10}
           wrapperStyle={{ fontSize: 12, color: PALETTE.textSecondary }}
+          formatter={(value, entry) => {
+            const pct = (entry.payload as { pct?: number } | undefined)?.pct
+            return pct !== undefined ? `${value} (${pct.toFixed(1)} %)` : value
+          }}
         />
       </PieChart>
     </ResponsiveContainer>

@@ -86,7 +86,7 @@ export default async function InfrastructureDetailPage({ params, searchParams }:
     regionCode ? getInfrastructureRelated(id, regionCode, project.type) : [],
   ])
 
-  const budgetNum = project.budgetAllocated != null ? Number(project.budgetAllocated) : null
+  const budgetNum = project.budgetAllocated != null ? (Number(project.budgetAllocated) || null) : null
   const typeLabel = TYPE_LABELS[project.type] ?? project.type
   const typeColor = TYPE_COLOR[project.type] ?? 'default'
   const voletLabel = VOLET_LABELS[project.type] ?? 'Cohésion'

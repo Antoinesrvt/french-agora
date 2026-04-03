@@ -38,6 +38,9 @@ export interface AnMandat {
     lieu?: {
       numDpt?: string
       numCirco?: string
+      region?: string
+      departement?: string
+      nomCirco?: string
     }
   }
 }
@@ -145,6 +148,10 @@ export interface NormalizedDeputy {
   birthDate: string | null
   groupId: string | null
   constituencyCode: string | null
+  constituencyLabel: string | null
+  department: string | null
+  region: string | null
+  photoUrl: string | null
   legislature: string | null
   rawData: AnDeputy
 }

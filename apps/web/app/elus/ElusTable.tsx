@@ -13,6 +13,7 @@ interface Deputy {
   groupShortName: string | null
   groupColor: string | null
   constituencyCode: string | null
+  constituencyLabel: string | null
 }
 
 interface ElusTableProps {
@@ -75,7 +76,7 @@ export function ElusTable({ deputies, page, totalPages }: ElusTableProps) {
                 )}
               </TableCell>
               <TableCell>
-                <span className="text-xs text-default-500">{d.constituencyCode ?? '—'}</span>
+                <span className="text-xs text-default-500">{d.constituencyLabel ?? d.constituencyCode ?? '—'}</span>
               </TableCell>
               <TableCell>
                 <Chip as="a" href={`/elus/${d.id}`} size="sm" variant="flat" color="primary" className="cursor-pointer">

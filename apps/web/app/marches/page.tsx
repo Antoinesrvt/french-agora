@@ -1,14 +1,12 @@
 import { Card, CardBody } from '@/components/heroui'
 import { FilterSelect } from '@/components/ui/FilterSelect'
 import { MarchesTable } from './MarchesTable'
+import { StatsAccordion } from './StatsAccordion'
 import { EmbedShell } from '@agora/ui'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { PageContent } from '@/components/ui/PageContent'
 import { StatCard } from '@/components/ui/StatCard'
-import { ProcurementBar } from '@/components/charts/ProcurementBar'
-import { BuyersBar } from '@/components/charts/BuyersBar'
 import { ProcurementTimeline } from '@/components/charts/ProcurementTimeline'
-import { ContractTypeDonut } from '@/components/charts/ContractTypeDonut'
 import {
   getProcurementContracts,
   getTopSuppliers,
@@ -99,56 +97,12 @@ export default async function MarchesPage({ searchParams }: PageProps) {
           </CardBody>
         </Card>
 
-        {/* 3-column row: type donut | top suppliers | top buyers */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          {/* Contract type donut */}
-          <Card shadow="none" className="border border-divider">
-            <CardBody className="gap-4 p-6">
-              <p className="text-xs font-medium uppercase tracking-widest text-default-400">
-                Répartition par type de marché
-              </p>
-              <div className="h-[360px] w-full">
-                <ContractTypeDonut data={byType.map((d) => ({ type: d.type, count: Number(d.count), totalAmount: Number(d.totalAmount) }))} />
-              </div>
-            </CardBody>
-          </Card>
-
-          {/* Top suppliers bar */}
-          <Card shadow="none" className="border border-divider">
-            <CardBody className="gap-4 p-6">
-              <p className="text-xs font-medium uppercase tracking-widest text-default-400">
-                Top 20 fournisseurs par montant
-              </p>
-              <div className="h-[480px] w-full">
-                {topSuppliers.length > 0 ? (
-                  <ProcurementBar data={topSuppliers} />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-sm text-default-400">
-                    Aucune donnée disponible
-                  </div>
-                )}
-              </div>
-            </CardBody>
-          </Card>
-
-          {/* Top buyers bar */}
-          <Card shadow="none" className="border border-divider">
-            <CardBody className="gap-4 p-6">
-              <p className="text-xs font-medium uppercase tracking-widest text-default-400">
-                Top 20 acheteurs par montant
-              </p>
-              <div className="h-[480px] w-full">
-                {topBuyers.length > 0 ? (
-                  <BuyersBar data={topBuyers} />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-sm text-default-400">
-                    Aucune donnée disponible
-                  </div>
-                )}
-              </div>
-            </CardBody>
-          </Card>
-        </div>
+        {/* Expandable detailed stats */}
+        <StatsAccordion
+          byType={byType.map((d) => ({ type: d.type ?? 'other', count: Number(d.count), totalAmount: Number(d.totalAmount) }))}
+          topSuppliers={topSuppliers}
+          topBuyers={topBuyers}
+        />
 
         {/* Contracts table */}
         <Card shadow="none" className="border border-divider">

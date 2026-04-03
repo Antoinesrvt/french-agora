@@ -59,6 +59,25 @@ export default async function BudgetPage({ searchParams }: PageProps) {
       />
 
       <PageContent className="flex flex-col gap-6">
+        {/* Anchor navigation */}
+        <div className="flex flex-wrap gap-2">
+          <Chip as="a" href="#vue-ensemble" variant="flat" color="default" className="cursor-pointer">
+            Vue d'ensemble
+          </Chip>
+          <Chip as="a" href="#ministeres" variant="flat" color="default" className="cursor-pointer">
+            Ministères
+          </Chip>
+          <Chip as="a" href="#flux-budgetaires" variant="flat" color="default" className="cursor-pointer">
+            Flux budgétaires
+          </Chip>
+        </div>
+
+        {/* Section: Vue d'ensemble */}
+        <div id="vue-ensemble" style={{ borderLeft: '3px solid var(--france-blue)', paddingLeft: '12px' }}>
+          <h2 className="text-sm font-semibold text-foreground">Vue d'ensemble</h2>
+          <p className="mt-0.5 text-xs text-default-500">Indicateurs clés et sélection de l'année budgétaire</p>
+        </div>
+
         {/* Year selector */}
         {availableYears.length > 1 && (
           <div className="flex flex-wrap gap-2">
@@ -87,6 +106,14 @@ export default async function BudgetPage({ searchParams }: PageProps) {
             color={executionRate >= 90 ? 'success' : executionRate >= 70 ? 'warning' : 'danger'}
           />
           <StatCard label="Ministères" value={String(ministryCount)} />
+        </div>
+
+        {/* Section: Répartition par ministère */}
+        <div id="ministeres" style={{ borderLeft: '3px solid var(--france-blue)', paddingLeft: '12px' }}>
+          <h2 className="text-sm font-semibold text-foreground">Répartition par ministère</h2>
+          <p className="mt-0.5 text-xs text-default-500">
+            Crédits de paiement prévu par ministère — cliquez pour détailler les programmes
+          </p>
         </div>
 
         {/* Treemap — clickable */}
@@ -144,6 +171,14 @@ export default async function BudgetPage({ searchParams }: PageProps) {
             </CardBody>
           </Card>
         )}
+
+        {/* Section: Flux budgétaires */}
+        <div id="flux-budgetaires" style={{ borderLeft: '3px solid var(--france-blue)', paddingLeft: '12px' }}>
+          <h2 className="text-sm font-semibold text-foreground">Flux budgétaires</h2>
+          <p className="mt-0.5 text-xs text-default-500">
+            Comment les crédits sont répartis entre ministères, missions et programmes
+          </p>
+        </div>
 
         {/* Sankey flow diagram */}
         <Card shadow="none" className="border border-divider">

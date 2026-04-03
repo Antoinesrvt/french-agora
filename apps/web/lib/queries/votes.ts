@@ -153,12 +153,13 @@ export async function getPartyAllianceMatrix(lookbackDays = 180) {
         a.color AS color_a,
         b.group_id AS group_b,
         b.short_name AS name_b,
+        b.color AS color_b,
         COUNT(*) AS co_votes
       FROM party_votes a
       JOIN party_votes b ON a.scrutin_id = b.scrutin_id
         AND a.group_id < b.group_id
         AND a.position = b.position
-      GROUP BY a.group_id, a.short_name, a.color, b.group_id, b.short_name
+      GROUP BY a.group_id, a.short_name, a.color, b.group_id, b.short_name, b.color
     )
     SELECT * FROM pair_votes ORDER BY co_votes DESC
   `)

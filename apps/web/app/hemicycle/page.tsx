@@ -142,9 +142,16 @@ export default async function HemicyclePage({ searchParams }: PageProps) {
             <ScrutinSelect scrutins={allScrutins} selectedId={scrutinId ?? undefined} />
           </div>
           {scrutin ? (
-            <p className="max-w-2xl text-sm font-medium text-foreground leading-snug">
-              {scrutin.title}
-            </p>
+            <div className="flex flex-col gap-1 max-w-2xl">
+              <p className="text-sm font-medium text-foreground leading-snug">
+                {scrutin.title}
+              </p>
+              {scrutin.description && (
+                <p className="text-xs text-default-500 leading-relaxed">
+                  {scrutin.description}
+                </p>
+              )}
+            </div>
           ) : (
             <p className="text-xs text-default-400">
               Vue par groupe parlementaire — sélectionnez un scrutin pour voir les votes individuels

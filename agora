@@ -28,7 +28,9 @@ fi
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
 require_docker() {
-  docker info &>/dev/null || die "Docker is not running. Start Docker Desktop and retry."
+  if ! timeout 5 docker info &>/dev/null; then
+    die "Docker is not running or not responding. Start Docker Desktop and retry."
+  fi
 }
 
 require_env() {
@@ -37,10 +39,18 @@ require_env() {
 
 infra_up() {
   info "Starting infrastructure (Postgres + Redis)..."
-  docker compose -f "$ROOT/docker-compose.dev.yml" up -d
-  info "Waiting for Postgres to be ready..."
-  until docker compose -f "$ROOT/docker-compose.dev.yml" exec -T postgres \
-      pg_isready -U agora -d agora &>/dev/null; do
+  timeout 15 docker compose -f "$ROOT/docker-compose.dev.yml" up -d || \
+    warn "docker compose up timed out — Postgres may already be running"
+
+  info "Waiting for Postgres to be ready (max 30s)..."
+  local attempts=0
+  until nc -z localhost 5432 &>/dev/null; do
+    attempts=$((attempts + 1))
+    if [[ $attempts -ge 30 ]]; then
+      warn "Postgres did not become ready in 30s — check: docker compose -f docker-compose.dev.yml logs postgres"
+      warn "Continuing anyway (Postgres may already be running on port 5432)..."
+      break
+    fi
     sleep 1
   done
   success "Infrastructure ready"

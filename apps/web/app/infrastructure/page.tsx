@@ -1,5 +1,6 @@
 import { Card, CardBody, Chip } from '@/components/heroui'
 import { FilterSelect } from '@/components/ui/FilterSelect'
+import { Info } from 'lucide-react'
 import { EmbedShell } from '@agora/ui'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { PageContent } from '@/components/ui/PageContent'
@@ -94,6 +95,16 @@ export default async function InfrastructurePage({ searchParams }: PageProps) {
       />
 
       <PageContent className="flex flex-col gap-6">
+        {/* Info banner */}
+        <div className="flex items-start gap-3 rounded-lg border border-default-200 bg-default-50 px-4 py-3">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+          <p className="text-xs text-default-600">
+            Ces données proviennent du programme <strong>France Relance</strong> (2020–2022), plan de relance
+            économique post-COVID. Tous les programmes affichés sont terminés. Des données d'investissements plus
+            récents seront intégrées prochainement.
+          </p>
+        </div>
+
         {/* Stats */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard label="Programmes total" value={String(stats.total)} />
@@ -125,6 +136,12 @@ export default async function InfrastructurePage({ searchParams }: PageProps) {
             options={Object.entries(REGION_NAMES).map(([val, label]) => ({ value: val, label }))}
             className="w-52"
           />
+        </div>
+
+        {/* Section header */}
+        <div style={{ borderLeft: '3px solid var(--france-blue)', paddingLeft: '12px' }}>
+          <h2 className="text-sm font-semibold text-foreground">Répartition des investissements</h2>
+          <p className="mt-0.5 text-xs text-default-500">Ventilation du budget par volet thématique et par région</p>
         </div>
 
         {/* Charts side by side */}

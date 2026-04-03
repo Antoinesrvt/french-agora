@@ -1,4 +1,4 @@
-import { Chip, Button } from '@/components/heroui'
+import { Chip, Button, Card, CardBody } from '@/components/heroui'
 import { EmbedShell } from '@agora/ui'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { PageContent } from '@/components/ui/PageContent'
@@ -6,7 +6,8 @@ import { StatCard } from '@/components/ui/StatCard'
 import { SearchInput } from '@/components/ui/SearchInput'
 import { ElusTable } from './ElusTable'
 import { getDeputies, getDeputyCount, getGroupStats } from '@/lib/queries/deputies'
-import { LayoutGrid } from 'lucide-react'
+import { getDeputyPatrimoineRanking } from '@/lib/queries/hatvp'
+import { LayoutGrid, TrendingUp } from 'lucide-react'
 
 const PAGE_SIZE = 50
 
@@ -20,10 +21,11 @@ export default async function ElusPage({ searchParams }: PageProps) {
   const page = Math.max(1, parseInt(pageParam ?? '1', 10) || 1)
   const offset = (page - 1) * PAGE_SIZE
 
-  const [deputies, totalCount, groups] = await Promise.all([
+  const [deputies, totalCount, groups, patrimoineRanking] = await Promise.all([
     getDeputies({ groupSlug: groupe ?? undefined, search: q ?? undefined, limit: PAGE_SIZE, offset }),
     getDeputyCount({ groupSlug: groupe ?? undefined, search: q ?? undefined }),
     getGroupStats(),
+    getDeputyPatrimoineRanking(10),
   ])
   const totalPages = Math.ceil(totalCount / PAGE_SIZE)
 
@@ -85,6 +87,54 @@ export default async function ElusPage({ searchParams }: PageProps) {
             ))}
           </div>
         </div>
+
+        {/* Patrimoine ranking — only shown when HATVP data is available */}
+        {patrimoineRanking.length > 0 && (
+          <Card shadow="none" className="border border-divider">
+            <CardBody className="gap-3 p-5">
+              <div className="flex items-center gap-2">
+                <TrendingUp size={14} className="text-default-400" />
+                <p className="text-xs font-medium uppercase tracking-widest text-default-400">
+                  Patrimoine déclaré (HATVP) — Top 10
+                </p>
+              </div>
+              <div className="flex flex-col divide-y divide-divider">
+                {patrimoineRanking.map((r, i) => (
+                  <div key={r.deputyId ?? i} className="flex items-center justify-between gap-3 py-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-xs text-default-300 w-4 shrink-0">{i + 1}</span>
+                      {r.deputyId ? (
+                        <a
+                          href={`/elus/${r.deputyId}`}
+                          className="text-sm font-medium text-foreground hover:text-primary truncate"
+                        >
+                          {r.firstName} {r.lastName}
+                        </a>
+                      ) : (
+                        <span className="text-sm font-medium text-foreground truncate">
+                          {r.firstName} {r.lastName}
+                        </span>
+                      )}
+                      {r.groupShortName && (
+                        <Chip
+                          size="sm"
+                          variant="flat"
+                          className="shrink-0"
+                          style={{ backgroundColor: r.groupColor ? `${r.groupColor}22` : undefined, color: r.groupColor ?? undefined }}
+                        >
+                          {r.groupShortName}
+                        </Chip>
+                      )}
+                    </div>
+                    <span className="text-sm font-semibold text-foreground shrink-0">
+                      {Number(r.patrimoineEstimate).toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </CardBody>
+          </Card>
+        )}
 
         {/* Result count + table */}
         <div className="flex flex-col gap-2">

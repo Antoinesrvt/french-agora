@@ -55,7 +55,7 @@ export function LoisTable({ laws, page, totalPages }: LoisTableProps) {
           {laws.map((law) => (
             <TableRow key={law.id}>
               <TableCell>
-                <a href={`/lois/${law.id}`} className="line-clamp-2 text-sm font-medium text-foreground hover:text-primary">
+                <a href={`/lois/${law.id}`} title={law.title} className="line-clamp-2 text-sm font-medium text-foreground hover:text-primary">
                   {law.title}
                 </a>
               </TableCell>

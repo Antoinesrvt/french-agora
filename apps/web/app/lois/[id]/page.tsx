@@ -25,7 +25,8 @@ const RESULT_COLOR: Record<string, 'success' | 'danger' | 'default'> = {
 
 export default async function LawDetailPage({ params, searchParams }: PageProps) {
   const { id } = await params
-  await searchParams
+  const { embed } = await searchParams
+  const isEmbed = embed === 'true'
 
   const law = await getLawById(id)
   if (!law) notFound()
@@ -33,7 +34,7 @@ export default async function LawDetailPage({ params, searchParams }: PageProps)
   const relatedScrutins = await getScrutinsForLaw(id, law.title)
 
   return (
-    <EmbedShell title={law.title} source="AN + Sénat + Legifrance">
+    <EmbedShell naked={isEmbed} title={law.title} source="AN + Sénat + Legifrance">
       <PageHeader
         title={law.title}
         description={law.shortTitle ?? undefined}

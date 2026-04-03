@@ -67,6 +67,26 @@ function normalizeDeputy(raw: any): NormalizedDeputy | null {
 
   const groupId = extractOrganeRef(activeGpMandat)
   const constituencyCode = extractConstituencyCode(activeAssembleeMandat)
+  const lieu = activeAssembleeMandat?.election?.lieu ?? null
+  const department = lieu ? (getText(lieu.departement) || null) : null
+  const region = lieu ? (getText(lieu.region) || null) : null
+
+  // Build a readable constituency label from available data
+  let constituencyLabel: string | null = null
+  if (lieu) {
+    const numCirco = getText(lieu.numCirco)
+    const deptName = department
+    const nomCirco = getText(lieu.nomCirco)
+    if (nomCirco) {
+      constituencyLabel = nomCirco
+    } else if (numCirco && deptName) {
+      const ordinal = numCirco === '1' ? '1re' : `${numCirco}e`
+      constituencyLabel = `${ordinal} circonscription — ${deptName}`
+    }
+  }
+
+  // AN photo URL follows a deterministic pattern
+  const photoUrl = `https://www.assemblee-nationale.fr/dyn/deputes/${id}.jpg`
 
   return {
     id,
@@ -75,6 +95,10 @@ function normalizeDeputy(raw: any): NormalizedDeputy | null {
     birthDate,
     groupId,
     constituencyCode,
+    constituencyLabel,
+    department,
+    region,
+    photoUrl,
     legislature: '17',
     rawData: raw as AnDeputy,
   }

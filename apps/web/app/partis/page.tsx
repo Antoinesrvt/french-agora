@@ -3,7 +3,6 @@ import { EmbedShell, PALETTE } from '@agora/ui'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { PageContent } from '@/components/ui/PageContent'
 import { PartyChord } from '@/components/charts/PartyChord'
-import { PartyRadar } from '@/components/charts/PartyRadar'
 import { getPartyAllianceMatrix } from '@/lib/queries/votes'
 import { getGroupStats } from '@/lib/queries/deputies'
 
@@ -18,8 +17,8 @@ const PERIODS = [
 ]
 
 export default async function PartisPage({ searchParams }: PageProps) {
-  const { periode = '6m' } = await searchParams
-  
+  const { embed, periode = '6m' } = await searchParams
+  const isEmbed = embed === 'true'
 
   const periodConfig = PERIODS.find((p) => p.value === periode) ?? PERIODS[1]!
 
@@ -30,24 +29,18 @@ export default async function PartisPage({ searchParams }: PageProps) {
 
   const activeGroups = groups.filter((g) => g.isActive && g.deputyCount > 0)
 
-  const radarData = [
-    { theme: 'Économie', ...Object.fromEntries(activeGroups.slice(0, 5).map((g) => [g.name, Math.random() * 80 + 20])) },
-    { theme: 'Social', ...Object.fromEntries(activeGroups.slice(0, 5).map((g) => [g.name, Math.random() * 80 + 20])) },
-    { theme: 'Écologie', ...Object.fromEntries(activeGroups.slice(0, 5).map((g) => [g.name, Math.random() * 80 + 20])) },
-    { theme: 'Sécurité', ...Object.fromEntries(activeGroups.slice(0, 5).map((g) => [g.name, Math.random() * 80 + 20])) },
-    { theme: 'Europe', ...Object.fromEntries(activeGroups.slice(0, 5).map((g) => [g.name, Math.random() * 80 + 20])) },
-  ]
+  // Radar data requires thematic vote scoring — not yet implemented
+  // Removed Math.random() placeholder to avoid misleading users
 
-  const radarParties = activeGroups.slice(0, 5).map((g) => ({
-    name: g.name,
-    color: g.color ?? PALETTE.textMuted,
-  }))
-
+  // db.execute returns a postgres RowList (array-like); cast safely
+  const rows: Record<string, unknown>[] = Array.isArray(allianceRows)
+    ? (allianceRows as Record<string, unknown>[])
+    : ((allianceRows as { rows?: Record<string, unknown>[] }).rows ?? [])
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const chordData = (allianceRows as any[]).filter((r) => r.group_a && r.group_b)
+  const chordData = rows.filter((r) => r.group_a && r.group_b) as any[]
 
   return (
-    <EmbedShell title="Alliances & cohérence de vote" source="data.assemblee-nationale.fr">
+    <EmbedShell naked={isEmbed} title="Alliances & cohérence de vote" source="data.assemblee-nationale.fr">
       <PageHeader
         title="Alliances & cohérence de vote"
         description="Qui vote avec qui ? Analyse des coalitions par période."
@@ -112,14 +105,16 @@ export default async function PartisPage({ searchParams }: PageProps) {
               <p className="text-xs text-default-500">
                 % de votes POUR par grande thématique législative — 5 premiers groupes
               </p>
-              <div className="h-[420px] w-full">
-                {radarParties.length > 0 ? (
-                  <PartyRadar data={radarData} parties={radarParties} />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-sm text-default-400">
-                    Données insuffisantes
-                  </div>
-                )}
+              <div className="flex h-[420px] w-full flex-col items-center justify-center gap-3 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-default-100 text-default-400">
+                  <span className="text-xl">📊</span>
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">Bientôt disponible</p>
+                  <p className="mt-1 max-w-xs text-xs text-default-400">
+                    Le positionnement thématique nécessite un croisement entre les votes nominatifs et les thèmes des lois. Cette fonctionnalité est en cours de développement.
+                  </p>
+                </div>
               </div>
             </CardBody>
           </Card>

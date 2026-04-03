@@ -36,7 +36,7 @@ export function MarchesTable({ contracts }: { contracts: Contract[] }) {
         {contracts.map((c) => (
           <TableRow key={c.id}>
             <TableCell>
-              <span className="line-clamp-2 max-w-[180px] text-xs">{c.description ?? '—'}</span>
+              <span className="line-clamp-2 max-w-[180px] text-xs" title={c.description ?? undefined}>{c.description ?? '—'}</span>
             </TableCell>
             <TableCell>
               <span className="line-clamp-1 max-w-[120px] text-xs text-default-500">{c.buyerName ?? '—'}</span>

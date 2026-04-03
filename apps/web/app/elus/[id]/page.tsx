@@ -15,7 +15,8 @@ interface PageProps {
 
 export default async function EluDetailPage({ params, searchParams }: PageProps) {
   const { id } = await params
-  await searchParams
+  const { embed } = await searchParams
+  const isEmbed = embed === 'true'
 
   const [deputy, presenceRate, voteHistory, declaration] = await Promise.all([
     getDeputyById(id),
@@ -29,7 +30,7 @@ export default async function EluDetailPage({ params, searchParams }: PageProps)
   const fullName = `${deputy.firstName} ${deputy.lastName}`
 
   return (
-    <EmbedShell title={fullName} source="HATVP + data.assemblee-nationale.fr">
+    <EmbedShell naked={isEmbed} title={fullName} source="HATVP + data.assemblee-nationale.fr">
       <PageHeader
         title={fullName}
         description={deputy.groupName ?? undefined}
@@ -68,10 +69,12 @@ export default async function EluDetailPage({ params, searchParams }: PageProps)
               </div>
               <Divider />
               <div className="flex w-full flex-col gap-2 text-sm">
-                {deputy.constituencyCode && (
-                  <div className="flex justify-between">
-                    <span className="text-default-500">Circonscription</span>
-                    <span className="font-medium">{deputy.constituencyCode}</span>
+                {(deputy.constituencyLabel || deputy.constituencyCode) && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-default-500 shrink-0">Circonscription</span>
+                    <span className="font-medium text-right">
+                      {deputy.constituencyLabel ?? deputy.constituencyCode}
+                    </span>
                   </div>
                 )}
                 {deputy.birthDate && (
@@ -110,7 +113,13 @@ export default async function EluDetailPage({ params, searchParams }: PageProps)
                 }
               />
               <StatCard label="Votes récents" value={String(voteHistory.length)} />
-              {declaration?.declaredAt && (
+              {declaration?.patrimoineEstimate != null && (
+                <StatCard
+                  label="Patrimoine déclaré"
+                  value={Number(declaration.patrimoineEstimate).toLocaleString('fr-FR', { maximumFractionDigits: 0 }) + ' €'}
+                />
+              )}
+              {declaration?.declaredAt && declaration?.patrimoineEstimate == null && (
                 <StatCard
                   label="Déclaration HATVP"
                   value={new Date(declaration.declaredAt).getFullYear().toString()}

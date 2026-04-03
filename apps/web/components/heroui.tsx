@@ -1,6 +1,8 @@
 'use client'
 
 export {
+  Accordion,
+  AccordionItem,
   Avatar,
   Button,
   Card,

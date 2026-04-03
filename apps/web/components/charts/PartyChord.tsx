@@ -9,6 +9,7 @@ interface AllianceLink {
   color_a: string
   group_b: string
   name_b: string
+  color_b?: string | null
   co_votes: number
 }
 
@@ -25,7 +26,7 @@ export function PartyChord({ data }: PartyChordProps) {
   const partyMap = new Map<string, { name: string; color: string }>()
   for (const link of data) {
     partyMap.set(link.group_a, { name: link.name_a, color: link.color_a })
-    partyMap.set(link.group_b, { name: link.name_b, color: '#aaa' })
+    partyMap.set(link.group_b, { name: link.name_b, color: link.color_b ?? '#aaa' })
   }
   const parties = Array.from(partyMap.entries()).map(([id, meta]) => ({ id, ...meta }))
   const n = parties.length
